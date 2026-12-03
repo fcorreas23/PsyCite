@@ -1,0 +1,12 @@
+fastapi==0.143.0
+uvicorn==0.46.0
+pydantic==2.13.3
+httpx2==2.13.0
+pytest==9.1.1
+# RAG (mismas versiones que proyecto_core/requirements.txt, Gate 2)
+chromadb==1.5.9
+langchain-core==1.7.4
+langchain-chroma==1.1.0
+langchain-google-genai==4.4.2
+python-dotenv==1.2.4
+pypdf==7.2.0

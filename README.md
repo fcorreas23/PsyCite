@@ -1,0 +1,193 @@
+# PsyCite — literatura del complejo *Pseudomonas syringae*
+
+API que responde preguntas sobre una colección de publicaciones científicas del complejo
+*Pseudomonas syringae*, citando la publicación y el fragmento de cada afirmación, y que entrega la ficha
+estructurada de cada publicación (organismo, hospedero, método de identificación, genes o partidores y
+resultado principal, cada uno con su página del PDF). Los papers nuevos se incorporan con un comando que
+propone los fragmentos y la ficha, y una persona los revisa antes de que entren al corpus.
+
+Nada se afirma sin su cita y sin su alcance: de ahí el nombre. Está pensado para integrarse con
+**PsyTyper**, el clasificador de genomas, como el chat de literatura junto al resultado de un análisis.
+
+El diseño (problema, requerimientos, arquitectura, criterios de aceptación y plan por hitos) está en
+[docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md).
+
+## Estructura
+
+```
+gestionar.py            comandos de administración: indexar, agregar, revisar, aprobar, fichas, probar
+servicio/
+  main.py               la API (solo lectura): /salud, /consultas, /publicaciones/{doi}/ficha
+  esquemas.py           contrato de entrada y salida de la API
+  errores.py            formato único de errores {"codigo", "mensaje", "campos"}
+  config.py             rutas, modelos y variables de .env
+  rag/                  responder preguntas: corpus, índice Chroma, prompt seguro, consulta, logs
+  papers/               incorporar PDF: texto por página, metadatos, fragmentos, fichas y el flujo de aprobación
+datos/
+  corpus/chunks.jsonl   el corpus: un fragmento por línea (89 hoy, de 29 publicaciones y una tabla de genomas)
+  fichas/fichas.json    las fichas que sirve la API, y revision.md para revisarlas
+  indice/               índice de Chroma (fuera de git; se crea con `gestionar.py indexar`)
+  pdfs/                 los PDF del corpus (fuera de git; o la carpeta que digas en CARPETA_PDF)
+  pendientes/           papers preparados que esperan revisión (fuera de git)
+tests/                  pytest: casos de la API, criterios de aceptación, RAG y flujo de papers
+docs/                   ficha de diseño, registro de pruebas y ejemplo de metadatos
+```
+
+## Instalación
+
+Requiere Python 3.10 o superior. Todos los comandos se ejecutan desde la raíz del repositorio.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Crea un archivo `.env` en la raíz:
+
+```
+GEMINI_API_KEY=...
+CARPETA_PDF=~/Documents/Psyringae_publicaciones   # opcional; por defecto datos/pdfs/
+```
+
+Y construye el índice una vez (89 embeddings, cabe en un minuto del plan gratuito):
+
+```bash
+python gestionar.py indexar
+```
+
+Reindexar es seguro: reemplaza por id y borra del índice los fragmentos que ya no están en el corpus.
+
+## Usar la API
+
+```bash
+uvicorn servicio.main:app --reload
+```
+
+La documentación interactiva queda en http://127.0.0.1:8000/docs.
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /salud` | Comprueba que el servicio está arriba. |
+| `POST /consultas` | Recibe `{"pregunta": "..."}` (3 a 500 caracteres) y un `contexto` opcional (ver abajo), y devuelve `respuesta` con citas `[n]` y `fuentes` con `titulo`, `doi`, `cita`, `locator`, `fragmento_id` y `alcance`. Responde 503 si falta el índice o la clave, o si se agotó la cuota. |
+| `GET /publicaciones/{doi}/ficha` | Ficha de una publicación: 5 campos, cada uno con `valor` y `pagina` del PDF. 404 si el DOI no tiene ficha y 422 si no tiene formato de DOI. |
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" \
+     -d '{"pregunta": "¿Qué genes se usan para identificar pv. syringae por PCR?"}'
+curl -s http://127.0.0.1:8000/publicaciones/10.3390/plants15040552/ficha
+```
+
+### Preguntar sobre una muestra: el campo `contexto`
+
+`POST /consultas` acepta un `contexto` opcional, de hasta 2000 caracteres, con los datos de la muestra
+sobre la que se pregunta. Está pensado para un chatbot junto al resultado de una clasificación de genoma:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{
+  "pregunta": "¿Qué implica para mi muestra pertenecer a ese subgrupo?",
+  "contexto": "Muestra psCL123: grupo PG2, subgrupo PG2d por PCR in silico. Hospedero de la referencia
+               más cercana: Prunus avium. Cepa chilena más cercana: psA1M246 (98.97 % ANI)."
+}'
+```
+
+Cómo se comporta:
+
+- **No es una fuente.** Llega al prompt como un bloque `<muestra>` aparte del contexto recuperado, y el
+  modelo tiene instruido no citarlo ni deducir de él nada que los fragmentos no digan. Toda afirmación
+  sigue llevando su cita `[n]` de una publicación.
+- **No cambia lo que se recupera.** La búsqueda en el índice usa solo la pregunta, para que el contexto no
+  desvíe los fragmentos. El lado práctico de esto: una pregunta demasiado vaga ("¿y esto qué significa?")
+  recupera mal, así que conviene que la pregunta mencione el tema ("subgrupo", "cobre", "hospedero") y el
+  contexto aporte el caso concreto. Sin contexto, la misma pregunta vaga responde que no encuentra la
+  información, que es lo correcto.
+- **Se filtra igual que lo demás.** Si el contexto activa el filtro de inyección, se descarta el bloque y
+  la pregunta se responde sin él; no se bloquea la consulta. Del contexto no se registra el texto, solo su
+  largo.
+
+## Agregar un paper
+
+Tres pasos, con una persona en el medio:
+
+```bash
+python gestionar.py agregar paper.pdf                       # 1. propone metadatos, fragmentos y ficha
+python gestionar.py revisar datos/pendientes/perez2025      # 2. después de editar, revalida (sin API)
+python gestionar.py aprobar datos/pendientes/perez2025      # 3. indexa, agrega al corpus y guarda la ficha
+```
+
+1. **`agregar`** lee el PDF y, con Gemini, propone `metadatos.json`, `fragmentos.json` y `ficha.json` en
+   `datos/pendientes/<clave>/`, junto con una copia del PDF y un `revision.md`. Son tres llamadas: una
+   corta para los metadatos y dos con el artículo completo. No toca el corpus ni el índice. Si ya tienes
+   los metadatos, pásalos con `--metadatos meta.json` (formato en [docs/ejemplos/metadatos.json](docs/ejemplos/metadatos.json)).
+2. **Revisa** `revision.md` y corrige los JSON. Lo importante:
+   - cada cifra lleva su denominador y su ámbito;
+   - `limits` dice lo que el fragmento *no* permite afirmar. Es lo que impide que el sistema afirme más
+     que la fuente, y el modelo a veces lo omite;
+   - el valor de cada campo de la ficha dice lo mismo que su `evidencia`.
+3. **`aprobar`** valida otra vez y, si todo cumple, indexa solo los fragmentos nuevos, los agrega al
+   final de `chunks.jsonl`, guarda la ficha en `fichas.json`, copia el PDF a `CARPETA_PDF` y borra la
+   carpeta pendiente. Si la indexación falla, no se escribe nada.
+
+**Qué bloquea la aprobación:**
+
+| Archivo | Qué no puede tener |
+|---|---|
+| Metadatos | Campos con `COMPLETAR` o un DOI que ya está en el corpus. |
+| Fragmentos | Menos de 50 o más de 230 palabras; frases que remiten a otra parte del texto ("as mentioned above"); un texto sin el apellido del primer autor; ids o textos duplicados; o algo que active el filtro de inyección. |
+
+Un paper sin DOI entra al corpus, pero queda sin ficha.
+
+**Cómo se verifica la ficha:** cada campo trae una frase copiada textual del PDF (`evidencia`). El script
+la busca en la página citada. Si está en otra página, corrige el número; si no aparece, deja un aviso.
+`gemini-3.5-flash-lite` tiende a citar el resumen en vez de Métodos. Con
+`MODELO_GENERACION=gemini-3.6-flash` en `.env` las fichas salen mejores, a mayor costo.
+
+### Fichas de las publicaciones que ya están en el corpus
+
+```bash
+python gestionar.py fichas --pdfs ~/Documents/Psyringae_publicaciones   # solo las que no tienen ficha
+python gestionar.py fichas --doi 10.3390/plants15040552 --rehacer       # rehace una
+```
+
+Cada PDF se encuentra por el nombre de archivo que registra su fuente en el corpus. Hoy hay 28 fichas:
+todas las publicaciones con DOI. Scortichini 2003 no tiene DOI y la tabla de genomas no es un paper.
+Revisa [datos/fichas/revision.md](datos/fichas/revision.md).
+
+## Cómo funciona el RAG
+
+`servicio/rag/` adapta piezas del Gate 2 del curso (`proyecto_core/src/Gate2`); cada módulo dice de qué
+script viene cada función.
+
+| Etapa | Archivo | Qué hace |
+|---|---|---|
+| Corpus | `corpus.py` | Lee y audita `chunks.jsonl` (ids, textos y fuentes). No hay splitter: cada fragmento ya es autocontenido y entra entero, con su `id` como id en Chroma. |
+| Índice | `indice.py` | `gemini-embedding-001` (multilingüe: preguntas en español, corpus en inglés), Chroma en `datos/indice/`, lotes con reintentos ante 429. |
+| Prompt | `seguridad.py` | Reglas en el mensaje de sistema, contexto entre `<contexto>`, filtro de inyección. Cada fragmento va como `[n] (cita) texto` y, si trae `limits`, con una línea `Alcance:` que el modelo debe respetar. El `contexto` de quien llama va aparte, entre `<muestra>`. |
+| Consulta | `consulta.py` | Recupera 4 fragmentos, descarta los sospechosos, genera con `gemini-3.5-flash-lite` y renumera las citas para que `[n]` sea el elemento n de `fuentes`. |
+| Pruebas | `simulado.py` | Con `RAG_SIMULADO=1`, embeddings léxicos y un modelo extractivo, sin API. |
+
+Los logs son JSON de una línea con `trace_id`, sin el texto de la pregunta ni de la respuesta. Para
+guardarlos además en un archivo: `RAG_LOGS=logs/rag.jsonl`.
+
+## Pruebas
+
+```bash
+python -m pytest -q                                          # todo, en modo simulado (sin API ni costo)
+PRUEBAS_REALES=1 python -m pytest tests/test_aceptacion.py   # criterios de aceptación con Gemini real
+python gestionar.py probar                                   # casos contra el servicio en marcha
+```
+
+`gestionar.py probar` ejecuta la tabla de [tests/casos.py](tests/casos.py) contra el servicio en marcha y
+escribe [docs/registro_pruebas.md](docs/registro_pruebas.md). Necesita el servicio arrancado en otra
+terminal. Para no gastar cuota, arráncalo con `RAG_SIMULADO=1 uvicorn servicio.main:app`. Para otro
+puerto: `python gestionar.py probar http://127.0.0.1:8001`.
+
+### Probar a mano con Postman
+
+[docs/psyringae.postman_collection.json](docs/psyringae.postman_collection.json) trae las 18 peticiones
+de la API ya armadas, cada una con sus comprobaciones en la pestaña *Tests*, así que *Run collection* las
+ejecuta todas. En Postman: **File → Import** y elige el archivo. La variable `base` apunta a
+`http://127.0.0.1:8000`.
+
+La colección se genera con `python3 docs/gen_postman.py`, que tiene la tabla de casos: edítala ahí y
+vuelve a generarla, en vez de cambiar el JSON a mano.

@@ -1,0 +1,17 @@
+# Entorno virtual y cachés
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secretos
+.env
+
+# Índices de Chroma (se reconstruyen con `python gestionar.py indexar`)
+datos/indice/
+datos/indice_simulado/
+logs/
+
+# PDF (pueden tener derechos de autor) y papers pendientes de revisión
+datos/pdfs/
+datos/pendientes/
