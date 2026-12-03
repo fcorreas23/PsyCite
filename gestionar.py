@@ -133,7 +133,7 @@ def main(argv=None) -> int:
     c.set_defaults(funcion=fichas)
 
     c = comandos.add_parser("probar", help="casos de prueba contra el servicio en marcha")
-    c.add_argument("url", nargs="?", default="http://127.0.0.1:8000")
+    c.add_argument("url", nargs="?", default=f"http://127.0.0.1:{config.PUERTO}")
     c.set_defaults(funcion=probar)
 
     for sub in comandos.choices.values():

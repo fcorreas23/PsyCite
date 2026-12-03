@@ -40,6 +40,7 @@ Requiere Python 3.10 o superior. Todos los comandos se ejecutan desde la raíz d
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
@@ -61,10 +62,12 @@ Reindexar es seguro: reemplaza por id y borra del índice los fragmentos que ya 
 ## Usar la API
 
 ```bash
-uvicorn servicio.main:app --reload
+uvicorn servicio.main:app --reload --port 8001
 ```
 
-La documentación interactiva queda en http://127.0.0.1:8000/docs.
+La documentación interactiva queda en http://127.0.0.1:8001/docs. Se usa el 8001 porque PsyTyper ocupa
+el 8000 en la misma máquina; si cambias el puerto, pon también `PUERTO=...` en `.env` para que
+`gestionar.py probar` lo encuentre.
 
 | Endpoint | Qué hace |
 |---|---|
@@ -73,9 +76,9 @@ La documentación interactiva queda en http://127.0.0.1:8000/docs.
 | `GET /publicaciones/{doi}/ficha` | Ficha de una publicación: 5 campos, cada uno con `valor` y `pagina` del PDF. 404 si el DOI no tiene ficha y 422 si no tiene formato de DOI. |
 
 ```bash
-curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" \
+curl -s -X POST http://127.0.0.1:8001/consultas -H "Content-Type: application/json" \
      -d '{"pregunta": "¿Qué genes se usan para identificar pv. syringae por PCR?"}'
-curl -s http://127.0.0.1:8000/publicaciones/10.3390/plants15040552/ficha
+curl -s http://127.0.0.1:8001/publicaciones/10.3390/plants15040552/ficha
 ```
 
 ### Preguntar sobre una muestra: el campo `contexto`
@@ -84,7 +87,7 @@ curl -s http://127.0.0.1:8000/publicaciones/10.3390/plants15040552/ficha
 sobre la que se pregunta. Está pensado para un chatbot junto al resultado de una clasificación de genoma:
 
 ```bash
-curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{
+curl -s -X POST http://127.0.0.1:8001/consultas -H "Content-Type: application/json" -d '{
   "pregunta": "¿Qué implica para mi muestra pertenecer a ese subgrupo?",
   "contexto": "Muestra psCL123: grupo PG2, subgrupo PG2d por PCR in silico. Hospedero de la referencia
                más cercana: Prunus avium. Cepa chilena más cercana: psA1M246 (98.97 % ANI)."
@@ -179,15 +182,15 @@ python gestionar.py probar                                   # casos contra el s
 
 `gestionar.py probar` ejecuta la tabla de [tests/casos.py](tests/casos.py) contra el servicio en marcha y
 escribe [docs/registro_pruebas.md](docs/registro_pruebas.md). Necesita el servicio arrancado en otra
-terminal. Para no gastar cuota, arráncalo con `RAG_SIMULADO=1 uvicorn servicio.main:app`. Para otro
-puerto: `python gestionar.py probar http://127.0.0.1:8001`.
+terminal. Para no gastar cuota, arráncalo con `RAG_SIMULADO=1 uvicorn servicio.main:app --port 8001`. Para otro
+puerto: `python gestionar.py probar http://127.0.0.1:PUERTO`.
 
 ### Probar a mano con Postman
 
 [docs/psyringae.postman_collection.json](docs/psyringae.postman_collection.json) trae las 18 peticiones
 de la API ya armadas, cada una con sus comprobaciones en la pestaña *Tests*, así que *Run collection* las
 ejecuta todas. En Postman: **File → Import** y elige el archivo. La variable `base` apunta a
-`http://127.0.0.1:8000`.
+`http://127.0.0.1:8001`.
 
 La colección se genera con `python3 docs/gen_postman.py`, que tiene la tabla de casos: edítala ahí y
 vuelve a generarla, en vez de cambiar el JSON a mano.

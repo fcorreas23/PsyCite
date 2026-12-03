@@ -1,13 +1,13 @@
 {
   "info": {
     "name": "PsyCite — literatura de P. syringae",
-    "description": "Pruebas de PsyCite, la API de literatura del complejo *Pseudomonas syringae*.\n\n**Antes de empezar.** Levanta el servicio desde la raíz del repositorio:\n\n    uvicorn servicio.main:app --reload\n\nLa variable `base` apunta a `http://127.0.0.1:8000`; cámbiala si usas otro puerto.\n\n**Cuota de Gemini.** En modo normal, cada petición a `/consultas` gasta un embedding y una llamada al modelo, y el plan gratuito es limitado: si recibes un 503 que dice que la cuota está agotada, espera un minuto. Para hacer muchas pruebas sin gastar nada, levanta el servicio en modo simulado:\n\n    RAG_SIMULADO=1 uvicorn servicio.main:app --reload\n\nEn ese modo las respuestas vienen de un modelo extractivo local y empiezan con `[SIMULADO]`; las 5 peticiones a `/consultas` siguen pasando, porque sus comprobaciones miran el comportamiento y no el texto exacto.\n\n**Cómo correrla.** Cada petición trae sus comprobaciones en la pestaña *Tests*, así que puedes usar *Run collection* para ejecutar las 18 de una vez. Las mismas comprobaciones existen como pruebas de Python en `tests/casos.py`, que se ejecutan con `python -m pytest -q` sin necesitar el servidor.\n\nGenerada con `docs/gen_postman.py`.",
+    "description": "Pruebas de PsyCite, la API de literatura del complejo *Pseudomonas syringae*.\n\n**Antes de empezar.** Levanta el servicio desde la raíz del repositorio:\n\n    uvicorn servicio.main:app --reload --port 8001\n\nLa variable `base` apunta a `http://127.0.0.1:8001`; cámbiala si usas otro puerto.\n\n**Cuota de Gemini.** En modo normal, cada petición a `/consultas` gasta un embedding y una llamada al modelo, y el plan gratuito es limitado: si recibes un 503 que dice que la cuota está agotada, espera un minuto. Para hacer muchas pruebas sin gastar nada, levanta el servicio en modo simulado:\n\n    RAG_SIMULADO=1 uvicorn servicio.main:app --reload --port 8001\n\nEn ese modo las respuestas vienen de un modelo extractivo local y empiezan con `[SIMULADO]`; las 5 peticiones a `/consultas` siguen pasando, porque sus comprobaciones miran el comportamiento y no el texto exacto.\n\n**Cómo correrla.** Cada petición trae sus comprobaciones en la pestaña *Tests*, así que puedes usar *Run collection* para ejecutar las 18 de una vez. Las mismas comprobaciones existen como pruebas de Python en `tests/casos.py`, que se ejecutan con `python -m pytest -q` sin necesitar el servidor.\n\nGenerada con `docs/gen_postman.py`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base",
-      "value": "http://127.0.0.1:8000",
+      "value": "http://127.0.0.1:8001",
       "type": "string"
     }
   ],

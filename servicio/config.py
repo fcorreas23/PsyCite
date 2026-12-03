@@ -9,6 +9,7 @@ Variables de .env:
     RAG_LOGS=ruta       además de la consola, escribe los logs JSON en ese archivo
     MODELO_GENERACION   modelo para redactar fragmentos y fichas (por defecto el de las consultas)
     CARPETA_PDF         dónde se guardan los PDF del corpus (por defecto datos/pdfs/)
+    PUERTO              puerto del servicio (por defecto 8001; el 8000 lo usa PsyTyper)
 """
 import os
 from pathlib import Path
@@ -30,6 +31,9 @@ MODELO_CHAT = "gemini-3.5-flash-lite"
 MODELO_GENERACION = os.getenv("MODELO_GENERACION", MODELO_CHAT)
 MODELO_EMBEDDINGS = "models/gemini-embedding-001"
 COLECCION = "psyringae_v1"
+
+# 8001 y no el 8000 de uvicorn, que ocupa PsyTyper en la misma máquina
+PUERTO = int(os.getenv("PUERTO", "8001"))
 
 
 def modo_simulado() -> bool:

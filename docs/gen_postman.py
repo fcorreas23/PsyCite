@@ -213,15 +213,15 @@ DESCRIPCION = """Pruebas de PsyCite, la API de literatura del complejo *Pseudomo
 
 **Antes de empezar.** Levanta el servicio desde la raíz del repositorio:
 
-    uvicorn servicio.main:app --reload
+    uvicorn servicio.main:app --reload --port 8001
 
-La variable `base` apunta a `http://127.0.0.1:8000`; cámbiala si usas otro puerto.
+La variable `base` apunta a `http://127.0.0.1:8001`; cámbiala si usas otro puerto.
 
 **Cuota de Gemini.** En modo normal, cada petición a `/consultas` gasta un embedding y una llamada al \
 modelo, y el plan gratuito es limitado: si recibes un 503 que dice que la cuota está agotada, espera un \
 minuto. Para hacer muchas pruebas sin gastar nada, levanta el servicio en modo simulado:
 
-    RAG_SIMULADO=1 uvicorn servicio.main:app --reload
+    RAG_SIMULADO=1 uvicorn servicio.main:app --reload --port 8001
 
 En ese modo las respuestas vienen de un modelo extractivo local y empiezan con `[SIMULADO]`; las 5 \
 peticiones a `/consultas` siguen pasando, porque sus comprobaciones miran el comportamiento y no el texto \
@@ -239,7 +239,7 @@ coleccion = {
         "description": DESCRIPCION,
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    "variable": [{"key": "base", "value": "http://127.0.0.1:8000", "type": "string"}],
+    "variable": [{"key": "base", "value": "http://127.0.0.1:8001", "type": "string"}],
     "item": [{"name": f, "description": "", "item": carpetas[f]} for f in orden],
 }
 
