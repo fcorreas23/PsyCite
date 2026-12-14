@@ -1,0 +1,15 @@
+services:
+  psycite:
+    build: .
+    image: psycite:latest
+    container_name: psycite
+    ports:
+      - "8081:8081"
+    env_file: .env
+    environment:
+      PUERTO: "8081"   # tiene prioridad sobre el PUERTO de .env
+    # La imagen ya trae corpus, fichas e índice. Para agregar papers o reindexar desde el contenedor,
+    # descomenta el volumen (tapa los datos de la imagen con los de ./datos del host):
+    # volumes:
+    #   - ./datos:/app/datos
+    restart: unless-stopped

@@ -69,6 +69,31 @@ La documentación interactiva queda en http://127.0.0.1:8001/docs. Se usa el 800
 el 8000 en la misma máquina; si cambias el puerto, pon también `PUERTO=...` en `.env` para que
 `gestionar.py probar` lo encuentre.
 
+### Con Docker (puerto 8081)
+
+Es la forma en que PsyTyper espera encontrarlo (`PSG_PSYCITE_URL` apunta por defecto a `http://127.0.0.1:8081`):
+
+```bash
+docker compose up -d --build     # construir y arrancar en http://127.0.0.1:8081
+docker compose logs -f           # ver los logs
+docker compose down              # detener
+```
+
+- La imagen trae el corpus, las fichas y el índice de Chroma, así que funciona sola: solo necesita la
+  clave de Gemini. Los PDF quedan fuera.
+- La clave se lee de `.env` al arrancar; el `.env` no se copia a la imagen.
+- El compose fija `PUERTO=8081` dentro del contenedor, por encima del `PUERTO` de `.env`.
+- Si agregas papers, reindexa en el host (`python gestionar.py indexar`) y reconstruye con
+  `docker compose up -d --build`.
+
+Para compartir la imagen (cada persona usa su propia clave):
+
+```bash
+docker save psycite:latest -o psycite.tar                                  # tú
+docker load -i psycite.tar                                                 # quien la recibe
+docker run -d -p 8081:8081 -e GEMINI_API_KEY=su_clave psycite:latest
+```
+
 | Endpoint | Qué hace |
 |---|---|
 | `GET /salud` | Comprueba que el servicio está arriba. |

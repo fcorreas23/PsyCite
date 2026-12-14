@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+logs
+docs
+datos/indice_simulado
+datos/pdfs
+datos/pendientes
