@@ -41,7 +41,7 @@ servicio/
 datos/
   corpus/chunks.jsonl   el corpus: un fragmento por línea (89 hoy, de 29 publicaciones y una tabla de genomas)
   fichas/fichas.json    las fichas que sirve la API, y revision.md para revisarlas
-  indice/               índice de Chroma (fuera de git; se crea con `gestionar.py indexar`)
+  indice/               índice de Chroma, en git para que un clon responda sin indexar (`gestionar.py indexar`)
   pdfs/                 los PDF del corpus (fuera de git; o la carpeta que digas en CARPETA_PDF)
   pendientes/           papers preparados que esperan revisión (fuera de git)
 tests/                  pytest: casos de la API, criterios de aceptación, RAG y flujo de papers
@@ -67,13 +67,36 @@ GEMINI_API_KEY=...
 CARPETA_PDF=~/Documents/Psyringae_publicaciones   # opcional; por defecto datos/pdfs/
 ```
 
-Y construye el índice una vez (89 embeddings, cabe en un minuto del plan gratuito):
+El índice de Chroma (`datos/indice/`) ya viene en el repositorio, así que no hace falta indexar para
+empezar a preguntar. Hay que reindexar solo si cambia el corpus (por ejemplo, al aprobar un paper):
 
 ```bash
 python gestionar.py indexar
 ```
 
-Reindexar es seguro: reemplaza por id y borra del índice los fragmentos que ya no están en el corpus.
+Reindexar es seguro: reemplaza por id y borra del índice los fragmentos que ya no están en el corpus. Después
+haz commit de `datos/indice/` junto con `datos/corpus/`, para que los clones queden al día.
+
+### Desde un clon, en tres pasos
+
+El repositorio trae el corpus, las fichas y el índice; solo falta tu clave de Gemini, que nunca va en git
+(`.env` está en `.gitignore`).
+
+```bash
+git clone git@github.com:fcorreas23/PsyCite.git && cd PsyCite
+cp .env.example .env               # y pon tu GEMINI_API_KEY
+docker compose up -d --build       # o, sin Docker: pip install -r requirements.txt && uvicorn servicio.main:app --port 8001
+```
+
+Y pregunta:
+
+```bash
+curl -s -X POST http://127.0.0.1:8081/consultas -H "Content-Type: application/json" \
+  -d '{"pregunta": "¿Qué genes se usan para identificar Pseudomonas syringae por PCR?"}'
+```
+
+Sin clave, `/salud` y las fichas funcionan y `/consultas` responde 503. Para probar sin clave ni cuota,
+arranca con `RAG_SIMULADO=1` (respuestas extractivas, solo para probar el flujo).
 
 ## Usar la API
 
@@ -99,7 +122,7 @@ docker compose down              # detener
   clave de Gemini. Los PDF quedan fuera.
 - La clave se lee de `.env` al arrancar; el `.env` no se copia a la imagen.
 - El compose fija `PUERTO=8081` dentro del contenedor, por encima del `PUERTO` de `.env`.
-- Si agregas papers, reindexa en el host (`python gestionar.py indexar`) y reconstruye con
+- Si agregas papers, reindexa en el host (`python gestionar.py indexar`), haz commit de `datos/indice/` y reconstruye con
   `docker compose up -d --build`.
 
 Para compartir la imagen (cada persona usa su propia clave):

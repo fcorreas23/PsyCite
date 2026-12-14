@@ -18,9 +18,9 @@ COPY tests/ tests/
 # Corpus, fichas e índice de Chroma van en la imagen: basta con pasarle GEMINI_API_KEY para que responda.
 # Los PDF quedan fuera (solo hacen falta para agregar papers y pueden tener derechos de autor).
 # Si agregas papers, reindexa en el host y reconstruye la imagen.
-COPY datos/corpus/ datos/corpus/
-COPY datos/fichas/ datos/fichas/
-COPY datos/indice/ datos/indice/
+# datos/ completa: .dockerignore deja fuera los PDF, los pendientes y el índice simulado. Si falta el índice,
+# la imagen se construye igual y /consultas responde 503 pidiendo correr `gestionar.py indexar`.
+COPY datos/ datos/
 
 # Usuario sin privilegios (uid 1000, el mismo del host, por si montas ./datos para desarrollo)
 RUN mkdir -p logs && useradd --uid 1000 --create-home psycite && chown -R psycite:psycite /app

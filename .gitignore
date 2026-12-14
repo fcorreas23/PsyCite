@@ -7,8 +7,8 @@ __pycache__/
 # Secretos
 .env
 
-# Índices de Chroma (se reconstruyen con `python gestionar.py indexar`)
-datos/indice/
+# Índice simulado (se crea solo en modo RAG_SIMULADO). El índice real, datos/indice/, sí va en git:
+# así un clon responde sin indexar. Si agregas papers, vuelve a hacer commit de datos/indice/.
 datos/indice_simulado/
 # Logs (se crean al correr el servicio; la carpeta queda en git para montarla en Docker)
 logs/*
