@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
+from servicio import interacciones
 from servicio.errores import registrar
 from servicio.esquemas import Consulta, ErrorRespuesta, FichaPublicacion, Respuesta
 from servicio.papers.fichas import CAMPOS, cargar_fichas
@@ -19,6 +20,7 @@ app = FastAPI(
                 "de cada publicación (datos/fichas/fichas.json).",
 )
 registrar(app)
+app.middleware("http")(interacciones.middleware)
 
 ERROR_404 = {404: {"model": ErrorRespuesta, "description": "La publicacion no esta indexada."}}
 ERROR_422 = {422: {"model": ErrorRespuesta, "description": "Entrada invalida."}}
@@ -47,6 +49,7 @@ def consultar(consulta: Consulta):
     try:
         texto, fuentes = responder(consulta.pregunta, consulta.contexto)
     except ServicioNoDisponible as error:
+        interacciones.anotar(resultado="no_disponible")
         raise HTTPException(503, f"servicio de consultas no disponible: {error}")
     return Respuesta(respuesta=texto, fuentes=fuentes)
 
@@ -64,7 +67,12 @@ def ficha_publicacion(
 ):
     """Devuelve organismo, hospedero, método, genes o partidores y resultado, cada uno con su página (RF-04)."""
     registro = cargar_fichas().get(doi.lower())
+    interacciones.anotar(entrada_len=len(doi))
+    interacciones.accion("buscar_ficha", {"doi": doi.lower()},
+                         "no indexada" if registro is None else "encontrada")
     if registro is None:
+        interacciones.anotar(resultado="no_encontrada")
         raise HTTPException(404, "publicacion no indexada")
+    interacciones.anotar(resultado="encontrada")
     campos = {c: {"valor": registro[c]["valor"], "pagina": registro[c]["pagina"]} for c in CAMPOS}
     return FichaPublicacion(doi=doi, titulo=registro["titulo"], **campos)

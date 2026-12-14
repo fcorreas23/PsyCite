@@ -13,6 +13,7 @@ from functools import lru_cache
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from servicio import config
+from servicio.interacciones import accion, anotar
 from servicio.rag import indice
 from servicio.rag.registro import evento, generar_huella, trace_id_var
 from servicio.rag.seguridad import SIN_INFORMACION, construir_mensajes, detectar_inyeccion
@@ -89,6 +90,17 @@ def a_fuente(meta: dict) -> dict:
     }
 
 
+def _nombre_modelo(motor: Motor) -> str:
+    return "simulado" if motor.simulado else config.MODELO_CHAT
+
+
+def _cerrar(texto: str, fuentes: list[dict], resultado: str) -> tuple[str, list[dict]]:
+    """Anota cómo terminó la consulta en el registro de interacciones y devuelve la respuesta."""
+    anotar(resultado=resultado, fuentes=[f["fragmento_id"] for f in fuentes],
+           respuesta_len=len(texto), respuesta_hash=generar_huella(texto))
+    return texto, fuentes
+
+
 def responder(pregunta: str, contexto: str | None = None,
               motor: Motor | None = None) -> tuple[str, list[dict]]:
     """Devuelve (texto con citas [n], fuentes). Lanza ServicioNoDisponible si no se puede responder.
@@ -103,17 +115,26 @@ def responder(pregunta: str, contexto: str | None = None,
     try:
         evento("consulta_recibida", pregunta_len=len(pregunta), query_hash=generar_huella(pregunta),
                contexto_len=len(contexto) if contexto else 0)
+        anotar(trace_id=trace_id_var.get(), entrada_len=len(pregunta), entrada_hash=generar_huella(pregunta),
+               contexto_len=len(contexto) if contexto else 0)
 
         # Inyección directa: se bloquea antes de buscar, así no gasta ni el embedding
         if patrones := detectar_inyeccion(pregunta):
             evento("pregunta_bloqueada_por_inyeccion", n_patrones=len(patrones))
-            return CONSULTA_BLOQUEADA, []
+            accion("filtro_inyeccion", {"objetivo": "pregunta"},
+                   f"{len(patrones)} patron(es) detectado(s): consulta bloqueada")
+            return _cerrar(CONSULTA_BLOQUEADA, [], "bloqueada")
+        accion("filtro_inyeccion", {"objetivo": "pregunta"}, "sin patrones")
 
         # En el contexto se descarta el bloque, no la consulta: la pregunta sigue siendo legítima
         # (mismo criterio que con un fragmento contaminado, más abajo)
         if contexto and (patrones := detectar_inyeccion(contexto)):
             evento("contexto_descartado_por_inyeccion", n_patrones=len(patrones))
+            accion("filtro_inyeccion", {"objetivo": "contexto"},
+                   f"{len(patrones)} patron(es) detectado(s): contexto descartado")
             contexto = None
+        elif contexto:
+            accion("filtro_inyeccion", {"objetivo": "contexto"}, "sin patrones")
 
         motor = motor or obtener_motor()
         inicio = time.perf_counter()
@@ -121,16 +142,21 @@ def responder(pregunta: str, contexto: str | None = None,
             recuperados = motor.vector_store.similarity_search(pregunta, k=K)
         except Exception as error:
             evento("error_recuperacion", tipo_error=type(error).__name__)
+            accion("buscar_fragmentos", {"k": K}, f"error: {type(error).__name__}")
             raise ServicioNoDisponible(_motivo(error, "no se pudo consultar el indice")) from error
         tiempos["recuperacion_ms"] = round((time.perf_counter() - inicio) * 1000, 1)
+        accion("buscar_fragmentos", {"k": K},
+               "recuperados: " + (", ".join(d.metadata.get("fragmento_id", "?") for d in recuperados) or "ninguno"))
 
         # Inyección indirecta: se descarta el fragmento contaminado, no la consulta
         limpios = [d for d in recuperados if not detectar_inyeccion(d.page_content)]
         evento("contexto_filtrado", recuperados=[d.metadata.get("fragmento_id") for d in recuperados],
                n_descartados=len(recuperados) - len(limpios),
                n_con_alcance=sum(1 for d in limpios if d.metadata.get("limits")))
+        accion("filtro_inyeccion", {"objetivo": "fragmentos"},
+               f"descartados: {len(recuperados) - len(limpios)} de {len(recuperados)}")
         if not limpios:
-            return SIN_INFORMACION, []
+            return _cerrar(SIN_INFORMACION, [], "sin_informacion")
 
         system, humano, citas = construir_mensajes(pregunta, limpios, contexto)
         inicio = time.perf_counter()
@@ -138,18 +164,26 @@ def responder(pregunta: str, contexto: str | None = None,
             respuesta = motor.modelo.invoke([SystemMessage(content=system), HumanMessage(content=humano)])
         except Exception as error:
             evento("error_generacion", tipo_error=type(error).__name__)
+            accion("generar_respuesta", {"modelo": _nombre_modelo(motor)}, f"error: {type(error).__name__}")
             raise ServicioNoDisponible(_motivo(error, "el modelo no pudo generar una respuesta")) from error
         tiempos["generacion_ms"] = round((time.perf_counter() - inicio) * 1000, 1)
 
         uso = respuesta.usage_metadata or {}
+        accion("generar_respuesta", {"modelo": _nombre_modelo(motor)},
+               f"tokens de entrada: {uso.get('input_tokens')}, de salida: {uso.get('output_tokens')}")
         texto, citados = renumerar_citas(respuesta.text.strip(), citas)
         if not citados:
             # Sin ninguna cita válida no hay respaldo: se responde que no hay información
             texto = SIN_INFORMACION
+            accion("verificar_citas", {}, "ninguna cita valida: respuesta reemplazada")
+        else:
+            accion("verificar_citas", {}, "citados: " + ", ".join(m["fragmento_id"] for m in citados))
         evento("respuesta_generada", **tiempos, input_tokens=uso.get("input_tokens"),
                output_tokens=uso.get("output_tokens"), chars_respuesta=len(texto),
                respuesta_hash=generar_huella(texto), citados=[m["fragmento_id"] for m in citados],
                con_contexto=bool(contexto), simulado=motor.simulado)
-        return texto, [a_fuente(m) for m in citados]
+        anotar(simulado=motor.simulado)
+        return _cerrar(texto, [a_fuente(m) for m in citados],
+                       "respondida" if citados else "sin_informacion")
     finally:
         trace_id_var.reset(token)

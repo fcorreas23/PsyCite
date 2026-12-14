@@ -23,7 +23,7 @@ COPY datos/fichas/ datos/fichas/
 COPY datos/indice/ datos/indice/
 
 # Usuario sin privilegios (uid 1000, el mismo del host, por si montas ./datos para desarrollo)
-RUN useradd --uid 1000 --create-home psycite && chown -R psycite:psycite /app
+RUN mkdir -p logs && useradd --uid 1000 --create-home psycite && chown -R psycite:psycite /app
 USER psycite
 
 EXPOSE 8081

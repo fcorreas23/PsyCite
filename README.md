@@ -12,6 +12,20 @@ Nada se afirma sin su cita y sin su alcance: de ahí el nombre. Está pensado pa
 El diseño (problema, requerimientos, arquitectura, criterios de aceptación y plan por hitos) está en
 [docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md).
 
+## Cómo funciona
+
+![Diagrama de flujo de PsyCite: responder una consulta, incorporar un paper y entregar una ficha](docs/diagrama/psycite-diagrama.png)
+
+El diagrama sale de [docs/diagrama/diagrama.html](docs/diagrama/diagrama.html). Para regenerarlo después de
+editarlo:
+
+```bash
+chromium --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1800,2193 \
+  --virtual-time-budget=8000 --screenshot=docs/diagrama/psycite-diagrama.png docs/diagrama/diagrama.html
+```
+
+Si cambias el contenido, ajusta el alto (2193) para que no se corte ni sobre espacio abajo.
+
 ## Estructura
 
 ```
@@ -21,6 +35,7 @@ servicio/
   esquemas.py           contrato de entrada y salida de la API
   errores.py            formato único de errores {"codigo", "mensaje", "campos"}
   config.py             rutas, modelos y variables de .env
+  interacciones.py      registro de cada petición en logs/interacciones/ (sin el texto)
   rag/                  responder preguntas: corpus, índice Chroma, prompt seguro, consulta, logs
   papers/               incorporar PDF: texto por página, metadatos, fragmentos, fichas y el flujo de aprobación
 datos/
@@ -30,7 +45,8 @@ datos/
   pdfs/                 los PDF del corpus (fuera de git; o la carpeta que digas en CARPETA_PDF)
   pendientes/           papers preparados que esperan revisión (fuera de git)
 tests/                  pytest: casos de la API, criterios de aceptación, RAG y flujo de papers
-docs/                   ficha de diseño, registro de pruebas y ejemplo de metadatos
+logs/interacciones/     una línea JSON por petición a la API, un archivo por día (fuera de git)
+docs/                   ficha de diseño, registro de pruebas, ejemplo de metadatos y diagrama de flujo
 ```
 
 ## Instalación
@@ -132,6 +148,45 @@ Cómo se comporta:
 - **Se filtra igual que lo demás.** Si el contexto activa el filtro de inyección, se descarta el bloque y
   la pregunta se responde sin él; no se bloquea la consulta. Del contexto no se registra el texto, solo su
   largo.
+
+### Registro de interacciones: `logs/interacciones/`
+
+Cada petición a `POST /consultas` y `GET /publicaciones/{doi}/ficha` deja una línea JSON en
+`logs/interacciones/AAAA-MM-DD.jsonl` (un archivo por día, en UTC). Dice quién preguntó, qué pasos se dieron
+y cómo terminó:
+
+```json
+{"timestamp": "2026-12-14T23:30:26.191287+00:00", "session_id": "cliente_246", "trace_id": "trace-854e7dc0",
+ "metodo": "POST", "endpoint": "/consultas", "entrada_len": 56, "entrada_hash": "575e6faa5050", "contexto_len": 12,
+ "acciones": [
+   {"herramienta": "filtro_inyeccion", "argumentos": {"objetivo": "pregunta"}, "observacion": "sin patrones"},
+   {"herramienta": "filtro_inyeccion", "argumentos": {"objetivo": "contexto"}, "observacion": "sin patrones"},
+   {"herramienta": "buscar_fragmentos", "argumentos": {"k": 4}, "observacion": "recuperados: lipps-gr-01, lipps-pp-03, shao-01, correa-09"},
+   {"herramienta": "filtro_inyeccion", "argumentos": {"objetivo": "fragmentos"}, "observacion": "descartados: 0 de 4"},
+   {"herramienta": "generar_respuesta", "argumentos": {"modelo": "gemini-3.5-flash-lite"}, "observacion": "tokens de entrada: 1277, de salida: 120"},
+   {"herramienta": "verificar_citas", "argumentos": {}, "observacion": "citados: lipps-pp-03, shao-01"}],
+ "resultado": "respondida", "estado": 200, "fuentes": ["lipps-pp-03", "shao-01"],
+ "respuesta_len": 481, "respuesta_hash": "e01978dae12d", "duracion_ms": 1577.0, "simulado": false}
+```
+
+- **Sesión:** se toma del encabezado `X-Session-Id` (hasta 64 caracteres: letras, números, `_`, `-`, `.`).
+  Sin encabezado, o con uno que no cumple, queda `"anonima"`.
+- **Resultado:** `respondida`, `sin_informacion`, `bloqueada`, `no_disponible` (503), `entrada_invalida`
+  (422), `encontrada` / `no_encontrada` (fichas) o `error_interno` (500).
+- **Privacidad:** no se guarda el texto de la pregunta, del contexto ni de la respuesta, solo su largo y una
+  huella (SHA-256 recortado). Con la huella se puede saber si dos consultas fueron iguales, sin leerlas.
+- **`trace_id`:** cruza la línea con los logs de eventos de la consola.
+- **Configuración:** `PSYCITE_LOGS=ruta` cambia la carpeta; `REGISTRAR_INTERACCIONES=0` lo desactiva. Si el
+  archivo no se puede escribir, la petición responde igual.
+- **Docker:** el compose monta `./logs` en el contenedor, así que los archivos quedan en el host.
+- **Pruebas:** escriben en una carpeta temporal, no en `logs/`.
+
+Para revisarlos, por ejemplo con `jq`:
+
+```bash
+jq -c 'select(.resultado == "bloqueada")' logs/interacciones/*.jsonl      # consultas bloqueadas
+jq -r '.session_id' logs/interacciones/*.jsonl | sort | uniq -c           # consultas por sesión
+```
 
 ## Agregar un paper
 

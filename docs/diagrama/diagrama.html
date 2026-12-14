@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagrama PsyCite</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#0b0b0b}
+body{width:1800px;font:17px/1.45 Inter,"DejaVu Sans",sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,"DejaVu Sans",sans-serif;font-weight:700;margin:0;line-height:1.1}
+header{background:#b8f5d0;padding:44px 56px 36px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+header h1{font-size:54px}
+header p{margin:10px 0 0;font-size:20px;max-width:900px}
+.figs{display:flex;gap:40px}
+.figs b{display:block;font:700 46px/1 "Space Grotesk",Inter,sans-serif}
+.figs span{font-size:15px}
+main{display:grid;grid-template-columns:1000px 1fr;gap:56px;padding:40px 56px 24px}
+h2{font-size:30px;margin-bottom:6px}
+.sub{color:#4d4d4d;margin:0 0 22px;font-size:16px}
+.row{display:grid;gap:26px;align-items:center}
+.c1 .row{grid-template-columns:620px 1fr}
+.c2 .row{grid-template-columns:420px 1fr}
+.box{border:2px solid #0b0b0b;border-radius:12px;padding:11px 15px}
+.box h3{font-size:18.5px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.box p{margin:4px 0 0;color:#444;font-size:15px}
+.box code{display:block;margin-top:5px;font:12.5px/1.3 "DejaVu Sans Mono",monospace;color:#555}
+.tag{font:600 12.5px/1 Inter,"DejaVu Sans",sans-serif;padding:4px 8px;border:1.5px solid currentColor;border-radius:999px}
+.k-gemini{background:#b8f5d0}
+.k-control{border-style:dashed}
+.k-datos{border:4px double #0b0b0b}
+.k-actor,.k-persona{background:#0b0b0b;color:#fff}
+.k-actor p,.k-persona p,.k-actor code,.k-persona code{color:#d6d6d6}
+.k-prompt{background:#f1f1f1}
+.br{position:relative;border:2px dashed #0b0b0b;border-radius:12px;padding:8px 12px;font-size:14.5px;color:#444}
+.br::before{content:"";position:absolute;left:-26px;top:50%;width:24px;border-top:2px dashed #0b0b0b}
+.br b{display:block;color:#0b0b0b;font-size:14px}
+.arr{display:flex;gap:12px;min-height:34px;padding-left:30px}
+.arr i{flex:none;width:2px;background:#0b0b0b;position:relative;margin-bottom:8px}
+.arr i::after{content:"";position:absolute;bottom:-8px;left:-6px;border:7px solid transparent;border-top:9px solid #0b0b0b;border-bottom:0}
+.arr span{align-self:center;font-size:14px;color:#4d4d4d}
+.mini{margin-top:40px}
+footer{display:flex;justify-content:space-between;gap:30px;padding:18px 56px 30px;color:#4d4d4d;font-size:14.5px;border-top:2px solid #0b0b0b;margin:16px 56px 0;padding-inline:0}
+.legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.legend .box{padding:4px 10px;font-size:13.5px;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <h1>Cómo funciona PsyCite</h1>
+  <p>RAG sobre la literatura de <i>Pseudomonas syringae</i>: responde solo con fragmentos del corpus y cada afirmación lleva su cita.</p>
+ </div>
+ <div class="figs">
+  <div><b>29</b><span>publicaciones</span></div>
+  <div><b>89</b><span>fragmentos</span></div>
+  <div><b>4</b><span>por consulta</span></div>
+  <div><b>8081</b><span>puerto Docker</span></div>
+ </div>
+</header>
+<main>
+ <div class="c1">
+  <h2>Responder una consulta</h2>
+  <p class="sub">Cuatro controles antes de redactar y uno después. A la derecha, qué pasa cuando un control se activa.</p>
+  <div id="f-consulta"></div>
+ </div>
+ <div class="c2">
+  <h2>Incorporar un paper</h2>
+  <p class="sub">Gemini propone, una persona aprueba. Nada entra al corpus sin aprobación.</p>
+  <div id="f-incorporar"></div>
+  <div class="mini">
+   <h2>Ficha de una publicación</h2>
+   <p class="sub">Sin llamar al modelo: lee fichas.json.</p>
+   <div id="f-ficha"></div>
+  </div>
+ </div>
+</main>
+<footer>
+ <div class="legend">
+  <span class="box k-actor">Cliente o persona</span>
+  <span class="box k-control">Control</span>
+  <span class="box k-gemini">Llamada a Gemini</span>
+  <span class="box k-datos">Datos</span>
+  <span class="box k-prompt">Prompt</span>
+ </div>
+ <div>Según el código de servicio/ y gestionar.py · API v0.5.0 · diciembre de 2026</div>
+</footer>
+<script>
+{
+const F = {
+ consulta: [
+  ['actor','Cliente','Chat de PsyTyper','Pregunta; si viene de una clasificación, adjunta la muestra como contexto.','ChatView.vue',null,'POST /api/literature'],
+  ['actor','Cliente','Backend de PsyTyper','Reenvía a PsyCite y resume la muestra (≤ 2000 caracteres).','backend/app/literature.py',null,'POST /consultas {pregunta, contexto}'],
+  ['control','Control','Validación de entrada','Pregunta de 3 a 500 caracteres; contexto hasta 2000.','servicio/esquemas.py',['Inválida','Responde 422.']],
+  ['control','Control','Filtro de inyección: pregunta','Texto normalizado contra patrones sospechosos.','servicio/rag/seguridad.py',['Detecta','«Consulta bloqueada», sin gastar el embedding.']],
+  ['control','Control','Filtro de inyección: contexto','El mismo filtro sobre los datos de la muestra.','servicio/rag/consulta.py',['Detecta','Descarta el contexto; la pregunta sigue.'],'solo la pregunta entra en la búsqueda'],
+  ['gemini','Gemini','Embedding de la pregunta','gemini-embedding-001','servicio/rag/indice.py'],
+  ['datos','Datos','Búsqueda en Chroma','Similitud coseno: los 4 fragmentos más cercanos de 89.','datos/indice/ · psyringae_v1',['Sin índice o clave','Responde 503.']],
+  ['control','Control','Filtro de fragmentos','Descarta fragmentos con inyección indirecta.','servicio/rag/consulta.py',['No queda ninguno','«No encuentro esa información…»']],
+  ['prompt','Prompt','Armado del prompt','Reglas en el mensaje de sistema; <muestra>, <contexto> con [n] y «Alcance», y la pregunta.','seguridad.py · construir_mensajes'],
+  ['gemini','Gemini','Generación de la respuesta','gemini-3.5-flash-lite redacta en español con citas [n].','servicio/rag/consulta.py',['Cuota o error','Responde 503.']],
+  ['control','Control','Verificación de citas','Deja solo citas válidas y las renumera; fuentes = fragmentos citados.','consulta.py · renumerar_citas',['Ninguna cita válida','«No encuentro esa información…»']],
+  ['datos','Datos','Registro','Log JSON con trace_id, tiempos, tokens y huellas (no el texto).','servicio/rag/registro.py',null,'200 {respuesta, fuentes}'],
+  ['actor','Cliente','El chat muestra la respuesta','marked convierte el Markdown; DOMPurify lo limpia.','ChatView.vue']
+ ],
+ incorporar: [
+  ['persona','Persona','gestionar.py agregar paper.pdf','Opcional: --metadatos con un JSON.',''],
+  ['control','Control','Lectura del PDF','pypdf por página, sin bibliografía, tope de 120.000 caracteres.','papers/pdf.py',['< 1500 caracteres','Escaneo sin texto: pide OCR.']],
+  ['gemini','Gemini','Propuesta estructurada','Metadatos, fragmentos con alcance y ficha con página y evidencia.','fuente.py · fragmentos.py · fichas.py',['Cuota diaria agotada','Se detiene y avisa.']],
+  ['datos','Datos','Carpeta pendiente','metadatos, fragmentos, ficha y revision.md.','datos/pendientes/<clave>/'],
+  ['persona','Persona','Revisión humana','Lee revision.md y corrige los JSON.',''],
+  ['control','Control','gestionar.py revisar','Sin API: autocontenido, autor, duplicados, inyección, evidencia en su página.','',['Problemas','Vuelve a la revisión.']],
+  ['control','Control','gestionar.py aprobar','Valida otra vez; si falla, no escribe nada.',''],
+  ['datos','Datos','Incorporación','Chroma + chunks.jsonl + fichas.json; mueve el PDF.','datos/'],
+  ['persona','Persona','Reconstruir la imagen','docker compose up -d --build','Dockerfile']
+ ],
+ ficha: [
+  ['actor','Cliente','GET /publicaciones/{doi}/ficha','',''],
+  ['control','Control','Formato del DOI','10.xxxx/sufijo','servicio/main.py',['No es DOI','422']],
+  ['datos','Datos','Búsqueda en fichas.json','Por DOI en minúsculas.','',['No está','404']],
+  ['actor','Cliente','Ficha de 5 campos','Cada campo con su página del PDF.','']
+ ]
+};
+const e = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const node = ([k,g,t,d,f,b,a], last) => `<div class="row"><div class="box k-${k}"><h3>${e(t)} <span class="tag">${e(g)}</span></h3>${d?`<p>${e(d)}</p>`:''}${f?`<code>${e(f)}</code>`:''}</div>${b?`<div class="br"><b>${e(b[0])}</b>${e(b[1])}</div>`:'<div></div>'}</div>${last?'':`<div class="arr"><i></i><span>${e(a||'')}</span></div>`}`;
+for (const [id, l] of Object.entries(F)) document.getElementById('f-'+id).innerHTML = l.map((n,i)=>node(n,i===l.length-1)).join('');
+document.body.dataset.h = document.documentElement.scrollHeight;
+}
+</script>
+</body>
+</html>

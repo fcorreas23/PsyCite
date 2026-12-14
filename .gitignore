@@ -10,7 +10,9 @@ __pycache__/
 # Índices de Chroma (se reconstruyen con `python gestionar.py indexar`)
 datos/indice/
 datos/indice_simulado/
-logs/
+# Logs (se crean al correr el servicio; la carpeta queda en git para montarla en Docker)
+logs/*
+!logs/.gitkeep
 
 # PDF (pueden tener derechos de autor) y papers pendientes de revisión
 datos/pdfs/

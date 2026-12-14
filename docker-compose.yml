@@ -8,8 +8,10 @@ services:
     env_file: .env
     environment:
       PUERTO: "8081"   # tiene prioridad sobre el PUERTO de .env
-    # La imagen ya trae corpus, fichas e índice. Para agregar papers o reindexar desde el contenedor,
-    # descomenta el volumen (tapa los datos de la imagen con los de ./datos del host):
-    # volumes:
-    #   - ./datos:/app/datos
+    volumes:
+      # registro de interacciones: logs/interacciones/AAAA-MM-DD.jsonl en el host
+      - ./logs:/app/logs
+      # La imagen ya trae corpus, fichas e índice. Para agregar papers o reindexar desde el contenedor,
+      # descomenta esta línea (tapa los datos de la imagen con los de ./datos del host):
+      # - ./datos:/app/datos
     restart: unless-stopped

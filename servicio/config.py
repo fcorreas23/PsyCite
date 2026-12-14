@@ -10,6 +10,8 @@ Variables de .env:
     MODELO_GENERACION   modelo para redactar fragmentos y fichas (por defecto el de las consultas)
     CARPETA_PDF         dónde se guardan los PDF del corpus (por defecto datos/pdfs/)
     PUERTO              puerto del servicio (por defecto 8001; el 8000 lo usa PsyTyper)
+    PSYCITE_LOGS        carpeta del registro de interacciones (por defecto logs/)
+    REGISTRAR_INTERACCIONES=0   desactiva el registro de interacciones
 """
 import os
 from pathlib import Path
@@ -34,6 +36,14 @@ COLECCION = "psyringae_v1"
 
 # 8001 y no el 8000 de uvicorn, que ocupa PsyTyper en la misma máquina
 PUERTO = int(os.getenv("PUERTO", "8001"))
+
+
+# Registro de interacciones con la API (servicio/interacciones.py): logs/interacciones/AAAA-MM-DD.jsonl
+DIR_LOGS = Path(os.getenv("PSYCITE_LOGS") or RAIZ / "logs").expanduser()
+
+
+def registrar_interacciones() -> bool:
+    return os.getenv("REGISTRAR_INTERACCIONES", "1").strip().lower() not in ("0", "false", "no")
 
 
 def modo_simulado() -> bool:
