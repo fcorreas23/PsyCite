@@ -17,3 +17,4 @@ logs/*
 # PDF (pueden tener derechos de autor) y papers pendientes de revisión
 datos/pdfs/
 datos/pendientes/
+datos/guias/

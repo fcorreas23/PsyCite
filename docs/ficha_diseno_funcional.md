@@ -28,12 +28,21 @@ Fuera de alcance: RF-07 (no cabe en el presupuesto de 20 h de construcción), RF
 Presupuesto (`python src/Gate3/presupuesto_alcance.py`, 40 h disponibles, 30 % de reserva para pruebas, documentación y defensa y 20 % de margen): se pidieron 67,0 h y hay 20,0 h para construir. El MVP (RF-01 a RF-04 más el contenedor de RNF-03) usa 19,0 h y cubre las capas de API, recuperación y contenedor. RF-05 y RF-06 quedan como deseables porque no caben, no porque no importen: si sobra tiempo, RF-05 entra primero, porque cierra el riesgo de inyección al agregar documentos externos.
 
 ## 3. Arquitectura de la solución
-Diagrama: docs/diagrama_arquitectura.png
-- Modelo: Gemini mediante API (gemini-3.5-flash-lite para responder y gemini-embedding-001 para los embeddings), con la clave en el archivo .env, igual que en el Gate 2.
-- Vector store: Chroma persistido en la carpeta indice_pseudomonas/, con ids fijos por publicación y página para que reindexar no duplique, como en el Bloque 25. Con el límite gratuito de 1000 embeddings por día, el corpus inicial es de 15 publicaciones (unos 600 fragmentos, estimación).
-- Orquestación: LangChain para leer los PDF con pypdf, recuperar, filtrar inyección y generar respuestas con citas; el repositorio nuevo del proyecto parte de una copia de logging_rag.py y servicio_rag.py del Gate 2, y LangGraph para la aprobación humana de RF-05.
-- Exposición: FastAPI, con los endpoints /consultas (RF-01 y RF-02) y /publicaciones/{doi}/ficha (RF-04).
-- Empaquetado: Docker, con el índice y la carpeta de PDF montados como volúmenes y la clave entregada por variable de entorno, nunca copiada a la imagen.
+Diagrama: docs/diagrama/psycite-diagrama.png (el recorrido de una consulta, la incorporación de un paper y la ficha).
+
+Lo que está construido (las decisiones D-xx están en docs/decisiones.md):
+- Modelo: Gemini mediante API (gemini-3.5-flash-lite para responder y gemini-embedding-001 para los embeddings), con la clave en el archivo .env o en una variable de entorno, nunca en git ni en la imagen. Sin clave o sin cuota, el servicio responde 503 (D-02).
+- Vector store: Chroma persistido en datos/indice/, con ids fijos por fragmento para que reindexar reemplace y no duplique. El corpus tiene 89 fragmentos de 29 publicaciones y una tabla de genomas; la consulta recupera los 4 más cercanos (D-01).
+- Orquestación: una función secuencial con LangChain (langchain-core, langchain-chroma, langchain-google-genai): filtro de inyección, recuperación, filtro de fragmentos, prompt con citas, generación y verificación de citas (D-04, D-09). Los PDF se leen con pypdf.
+- Aprobación humana (RF-05): tres comandos de gestionar.py (agregar, revisar, aprobar) con una carpeta de pendientes (D-06).
+- Exposición: FastAPI, con /salud, /consultas (RF-01, RF-02 y el campo contexto de RF-06) y /publicaciones/{doi}/ficha (RF-04), que lee fichas generadas de antemano (D-07).
+- Empaquetado: Docker con docker-compose en el puerto 8081. La imagen trae el código, el corpus, las fichas y el índice (D-10); solo monta logs/ como volumen.
+
+Diferencias con el diseño original, escrito antes de construir:
+- La aprobación humana iba a orquestarse con LangGraph; se hizo con gestionar.py, sin LangGraph (D-06).
+- El índice iba en indice_pseudomonas/ y montado como volumen; está en datos/indice/, en git y dentro de la imagen (D-10).
+- Se estimaban 15 publicaciones y unos 600 fragmentos; el corpus final tiene 29 publicaciones y 89 fragmentos, más cortos y autocontenidos.
+- Los ids iban por publicación y página; van por fragmento, y el corpus no guarda la página de cada fragmento, así que las fuentes no la traen (LIM-03).
 
 ## 4. Criterios de aceptación
 - CA-01 (RF-01): Al enviar con POST a /consultas el JSON {"pregunta": "¿Qué hospederos se describen para Pseudomonas syringae pv. syringae?"}, la respuesta es HTTP 200 con un JSON que tiene los campos "respuesta" (texto no vacío) y "fuentes" (lista con al menos 1 elemento).
@@ -42,7 +51,7 @@ Diagrama: docs/diagrama_arquitectura.png
 - CA-04 (RF-03): Al indexar la carpeta con las 15 publicaciones iniciales, el índice contiene fragmentos de exactamente 15 DOI distintos, y cada fragmento tiene "titulo", "doi", "anio" y "pagina" en su metadata.
 - CA-05 (RF-03): Al volver a ejecutar la indexación después de agregar 1 PDF nuevo a la carpeta, el registro informa 1 publicación procesada y 15 omitidas, y el índice pasa a tener 16 DOI distintos.
 - CA-06 (RF-04): Al pedir con GET /publicaciones/{doi}/ficha el DOI de una publicación indexada, la respuesta es HTTP 200 con un JSON que tiene los campos "organismo", "hospedero", "metodo_identificacion", "genes_o_partidores" y "resultado_principal", y cada campo trae su "pagina".
-- CA-07 (RF-04): Al pedir la ficha del DOI "10.0000/no-indexado", la respuesta es HTTP 404 con el campo "detalle" igual a "publicacion no indexada", sin llamar al modelo.
+- CA-07 (RF-04): Al pedir la ficha del DOI "10.0000/no-indexado", la respuesta es HTTP 404 con el campo "mensaje" igual a "publicacion no indexada", sin llamar al modelo. (El diseño decía "detalle"; cambió con el formato único de errores, D-03.)
 - CA-08 (RNF-01): Al enviar las 10 preguntas de docs/preguntas_prueba.json a /consultas, al menos 9 reciben respuesta en menos de 8 segundos, medidos desde el cliente.
 - CA-09 (RNF-02): De esas 10 preguntas, cada una con su DOI y su página del PDF esperados anotados en docs/preguntas_prueba.json, al menos 8 citan en "fuentes" ese DOI con esa página.
 - CA-10 (RNF-03): Una persona que sigue solo el README en un equipo con Docker y sin el proyecto instalado obtiene la respuesta de CA-01 en menos de 15 minutos, sin contar la indexación.
@@ -58,3 +67,10 @@ Margen de imprevistos: 8 h
 - H4 (2,5 h): Ficha de referencia llenada a mano y endpoint /publicaciones/{doi}/ficha con la ficha estructurada en JSON. Cubre: RF-04. Se comprueba con: CA-06, CA-07, CA-12.
 - H5 (4,5 h): Servicio empaquetado en un contenedor Docker con el índice y los PDF como volúmenes. Cubre: RNF-03. Se comprueba con: CA-10.
 - H6 (10,5 h): Pruebas automáticas de los criterios sobre el conjunto de prueba de H1, documentación y ensayo de la defensa. Cubre: RNF-02, RNF-04. Se comprueba con: CA-09, CA-11.
+
+## 6. Estado al cierre (Gate 3)
+Cada criterio, con su evidencia, está en docs/matriz_pruebas.md (`python matriz_pruebas.py`); los riesgos, en docs/matriz_riesgos.md (`python riesgos.py`), y lo que no se cumplió, en docs/limitaciones.md.
+- Imprescindibles: RF-01 cumplido. RF-04 cumplido, salvo CA-12, que no tiene ficha de referencia (LIM-08). RF-02 a medias: cada afirmación cita su publicación, pero no la página del PDF (LIM-03). RF-03 cambió de forma: el corpus crece aprobando papers uno a uno (D-06), no indexando una carpeta, y CA-04 y CA-05 no tienen prueba (LIM-08).
+- Deseables: RF-05 cumplido (D-06). RF-06 cumplido como el campo contexto de /consultas (D-05), que usa PsyTyper.
+- No funcionales: RNF-03 comprobado a mano desde un clon (CA-10). RNF-04 comprobado con el registro de interacciones (CA-11). RNF-01 y RNF-02 no se midieron: no existe el conjunto de 10 preguntas de prueba (LIM-08).
+- El script de presupuesto citado en la sección 2 (src/Gate3/presupuesto_alcance.py) es del material del curso y no está en este repositorio.

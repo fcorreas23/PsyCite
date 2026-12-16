@@ -1,0 +1,22 @@
+# Matriz de riesgos
+
+Generada con `python riesgos.py --escribir` desde `riesgos.py`; no se edita a mano.
+Probabilidad e impacto de 1 a 4; el nivel es su producto (1-3 BAJO, 4-8 MEDIO, 9-12 ALTO, 16 CRITICO).
+Las limitaciones están en `docs/limitaciones.md` y las decisiones (D-xx) en `docs/decisiones.md`.
+
+| ID | Riesgo | Inicial | Residual | Estado | Mitigación | Evidencia | Limitaciones |
+|----|--------|---------|----------|--------|------------|-----------|--------------|
+| R-02 | Respuesta con una afirmación que el corpus no respalda | CRITICO (16) | ALTO (12) | parcial | El prompt exige usar solo los fragmentos y respetar su alcance; las citas se verifican y sin ninguna válida se responde «No encuentro» (D-04). | `tests/test_aceptacion.py::test_ca_02_cada_cita_apunta_a_su_fuente`<br>`tests/test_aceptacion.py::test_ca_03_sin_cobertura_no_inventa`<br>`tests/test_rag.py::test_renumerar_citas_solo_las_usadas_y_en_orden` | LIM-02, LIM-03, LIM-08 |
+| R-01 | Inyección de prompt desde la pregunta | ALTO (12) | ALTO (9) | parcial | Filtro de patrones sobre texto normalizado que bloquea antes del embedding; reglas en el mensaje de sistema; sin cita válida no hay respuesta (D-04, D-09). | `tests/test_rag.py::test_detecta_inyeccion_normalizada`<br>`tests/test_interacciones.py::test_consulta_bloqueada` | LIM-01, LIM-04 |
+| R-09 | La recuperación no encuentra lo pertinente (pregunta vaga o fuera del corpus) | MEDIO (6) | MEDIO (6) | aceptada | Responde «No encuentro» en vez de inventar; el README pide preguntas que nombren el tema. | `tests/test_aceptacion.py::test_ca_03_sin_cobertura_no_inventa` | LIM-05, LIM-06 |
+| R-12 | Uso abusivo de la API que agota la cuota de Gemini | MEDIO (6) | MEDIO (6) | aceptada | Pregunta de 3 a 500 caracteres y contexto hasta 2000; la inyección directa se bloquea sin gastar el embedding. | `tests/test_api.py::test_caso` | LIM-07, LIM-09 |
+| R-05 | Fuga de la clave de Gemini | ALTO (12) | MEDIO (4) | verificada | .env fuera de git y de la imagen; la clave llega por variable de entorno; una prueba busca claves de Google en todo lo que está en git. | `tests/test_seguridad.py::test_r05_la_clave_no_entra_al_repositorio_ni_a_la_imagen` | — |
+| R-04 | Inyección en el contexto de la muestra que manda PsyTyper | ALTO (9) | MEDIO (4) | verificada | El contexto con un patrón se descarta; va como dato en <muestra> y no entra en la búsqueda (D-05). | `tests/test_rag.py::test_inyeccion_en_el_contexto_descarta_el_bloque_pero_responde`<br>`tests/test_rag.py::test_la_busqueda_usa_solo_la_pregunta_no_el_contexto` | — |
+| R-06 | Texto de las preguntas o respuestas en los registros | ALTO (9) | BAJO (3) | verificada | Los registros guardan largos, huellas e ids, nunca el texto (D-08). | `tests/test_interacciones.py::test_consulta_respondida_queda_registrada_sin_texto` | — |
+| R-08 | Sin modelo disponible, el servicio contesta con otro o cae sin explicar | ALTO (9) | BAJO (3) | verificada | Sin clave, sin índice o sin cuota responde 503 con el motivo; el modo simulado solo se activa a propósito (D-02). | `tests/test_seguridad.py::test_r08_sin_clave_responde_503_en_vez_de_usar_otro_modelo` | LIM-09 |
+| R-03 | Orden escondida en un PDF que se incorpora al corpus | MEDIO (8) | BAJO (3) | verificada | Revisión humana antes de aprobar (D-06); el filtro bloquea la aprobación y descarta el fragmento si llega a recuperarse. | `tests/test_papers.py::test_r03_fragmento_con_inyeccion_no_se_puede_aprobar`<br>`tests/test_seguridad.py::test_r03_un_fragmento_recuperado_con_inyeccion_no_llega_al_prompt` | — |
+| R-10 | Índice desalineado con el corpus | MEDIO (6) | BAJO (3) | verificada | Reindexar reemplaza por id y borra lo que ya no está; una prueba compara los ids. | `tests/test_seguridad.py::test_r10_el_indice_en_git_coincide_con_el_corpus` | LIM-10 |
+| R-11 | Distribuir PDF con derechos de autor | MEDIO (6) | BAJO (3) | verificada | datos/pdfs/ fuera de git y de la imagen; el corpus guarda fragmentos citados. | `tests/test_seguridad.py::test_r11_los_pdf_no_entran_al_repositorio_ni_a_la_imagen` | — |
+| R-07 | Errores que repiten lo enviado o exponen una excepción | MEDIO (4) | BAJO (2) | verificada | Un solo formato de error, sin el valor recibido ni el mensaje interno (D-03). | `tests/test_seguridad.py::test_r07_un_error_no_repite_lo_enviado`<br>`tests/test_api.py::test_caso` | — |
+
+12 riesgos; con residual ALTO o mayor: R-02, R-01.
