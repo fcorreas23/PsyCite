@@ -1,7 +1,7 @@
 # Limitaciones conocidas
 
 Lo que PsyCite no hace, o no hace bien, y se sabe. Cada limitación dice cómo se descubrió, a qué riesgo de la
-matriz (`riesgos.py`, `docs/matriz_riesgos.md`) corresponde y qué se decidió. Las que se pueden fijar con
+matriz (`gate3/riesgos.py`, `docs/matriz_riesgos.md`) corresponde y qué se decidió. Las que se pueden fijar con
 una prueba están en `tests/test_limitaciones.py`: si una de esas pruebas falla, la limitación se cerró y
 hay que actualizar este documento.
 

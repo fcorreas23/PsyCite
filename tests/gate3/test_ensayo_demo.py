@@ -1,5 +1,5 @@
 """Pruebas del ensayo de la demo, sin arrancar servicios: las funciones que deciden si un paso pasa."""
-import ensayo_demo as e
+from gate3 import ensayo_demo as e
 
 PASO = e.PASOS[1]   # una respuesta con su fuente
 

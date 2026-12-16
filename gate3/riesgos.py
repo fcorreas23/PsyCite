@@ -1,9 +1,9 @@
 """Matriz de riesgos de PsyCite, como datos.
 
 Uso (desde la raíz del repositorio):
-    python riesgos.py              # lista los riesgos de mayor a menor riesgo residual
-    python riesgos.py --escribir   # regenera docs/matriz_riesgos.md
-    python riesgos.py --comprobar  # falla si docs/matriz_riesgos.md está desactualizado
+    python -m gate3.riesgos              # lista los riesgos de mayor a menor riesgo residual
+    python -m gate3.riesgos --escribir   # regenera docs/matriz_riesgos.md
+    python -m gate3.riesgos --comprobar  # falla si docs/matriz_riesgos.md está desactualizado
 
 Cada riesgo tiene una probabilidad y un impacto de 1 a 4, antes (inicial) y después de mitigarlo (residual).
 El nivel es el producto: 1-3 BAJO, 4-8 MEDIO, 9-12 ALTO, 16 CRITICO.
@@ -152,7 +152,7 @@ def ordenados():
 def markdown():
     lineas = [
         "# Matriz de riesgos", "",
-        "Generada con `python riesgos.py --escribir` desde `riesgos.py`; no se edita a mano.",
+        "Generada con `python -m gate3.riesgos --escribir` desde `gate3/riesgos.py`; no se edita a mano.",
         "Probabilidad e impacto de 1 a 4; el nivel es su producto (1-3 BAJO, 4-8 MEDIO, 9-12 ALTO, 16 CRITICO).",
         "Las limitaciones están en `docs/limitaciones.md` y las decisiones (D-xx) en `docs/decisiones.md`.", "",
         "| ID | Riesgo | Inicial | Residual | Estado | Mitigación | Evidencia | Limitaciones |",
@@ -176,7 +176,7 @@ def main(argumentos):
         return 0
     if "--comprobar" in argumentos:
         if not MATRIZ.exists() or MATRIZ.read_text(encoding="utf-8") != markdown():
-            print(f"{MATRIZ} esta desactualizado: ejecuta python riesgos.py --escribir")
+            print(f"{MATRIZ} esta desactualizado: ejecuta python -m gate3.riesgos --escribir")
             return 1
         print(f"{MATRIZ} esta al dia")
         return 0

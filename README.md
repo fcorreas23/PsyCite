@@ -36,8 +36,10 @@ datos/
   pdfs/                 los PDF del corpus (fuera de git; o la carpeta que digas en CARPETA_PDF)
   pendientes/           papers preparados que esperan revisión (fuera de git)
 tests/                  pytest: casos de la API, criterios de aceptación, RAG y flujo de papers
+  gate3/                 pruebas de las herramientas de gate3/
+gate3/                  herramientas del cierre del Gate 3 (curso), aparte del servicio: ver al final
 logs/interacciones/     una línea JSON por petición a la API, un archivo por día (fuera de git)
-docs/                   ficha de diseño, registro de pruebas, ejemplo de metadatos y diagrama de flujo
+docs/                   ficha de diseño, decisiones, limitaciones, matrices, guion, respaldo de la demo, informe del Gate y diagrama
 ```
 
 ## Instalación
@@ -288,3 +290,30 @@ ejecuta todas. En Postman: **File → Import** y elige el archivo. La variable `
 
 La colección se genera con `python3 docs/gen_postman.py`, que tiene la tabla de casos: edítala ahí y
 vuelve a generarla, en vez de cambiar el JSON a mano.
+
+## Cierre del Gate 3 (curso)
+
+La carpeta `gate3/` no es parte del servicio: genera y comprueba la evidencia de la entrega del curso. Se
+ejecuta desde la raíz. Cada comando termina con "N de M comprobaciones cumplidas" (o solo un código de
+salida) y sale con 0 si todo cumple.
+
+```bash
+python -m gate3.verificar                           # puntaje del Gate sin Docker: resultado PROVISIONAL
+python -m gate3.verificar --con-docker --escribir   # con el contenedor; guarda docs/gate3.md
+
+python -m gate3.riesgos --comprobar         # docs/matriz_riesgos.md al día (--escribir la regenera)
+python -m gate3.matriz_pruebas --comprobar  # docs/matriz_pruebas.md al día (--escribir la regenera)
+python -m gate3.medir_guion                 # el guion docs/defensa.md: tiempo, cifras e identificadores
+python -m gate3.ensayo_demo                 # ensaya la demo: dos servicios (8091 y 8092), 7 pasos
+python -m gate3.ensayo_demo --respaldo      # además reescribe docs/demo_respaldo.md
+python -m gate3.ensayo_demo --comprobar     # el respaldo sigue al día
+python -m gate3.probar_en_frio              # clona lo confirmado en git y prueba el clon sin .env (8093)
+python -m gate3.verificar_entrega readme    # también ficha, decisiones, transferencia, dockerfile, compose
+python -m gate3.verificar_docker stack      # también ejecucion y registro (contenedor arriba)
+```
+
+`gate3.verificar` no repite comprobaciones: ejecuta las de arriba y pytest, las agrupa por criterio según
+[gate3/rubrica.py](gate3/rubrica.py) y decide APRUEBA (salida 0), NO APRUEBA (1) o PROVISIONAL (2). Con
+`--con-docker` maneja el contenedor solo (debe estar apagado al empezar), gasta unas pocas consultas a Gemini
+con la clave de `.env` y reescribe [docs/registro_pruebas.md](docs/registro_pruebas.md). El último informe
+está en [docs/gate3.md](docs/gate3.md).

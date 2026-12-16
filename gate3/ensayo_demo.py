@@ -1,9 +1,9 @@
 """Ensaya la demo de la defensa: lo que dices, lo que pides y lo que debe verse.
 
 Uso (desde la raíz del repositorio):
-    python ensayo_demo.py               # ensaya y mide el tiempo
-    python ensayo_demo.py --respaldo    # además escribe docs/demo_respaldo.md
-    python ensayo_demo.py --comprobar   # falla si el respaldo no es lo que responde el servicio hoy
+    python -m gate3.ensayo_demo               # ensaya y mide el tiempo
+    python -m gate3.ensayo_demo --respaldo    # además escribe docs/demo_respaldo.md
+    python -m gate3.ensayo_demo --comprobar   # falla si el respaldo no es lo que responde el servicio hoy
 
 Arranca dos copias de la API con uvicorn, sin Docker ni clave:
     con_modelo  en el puerto 8091, en modo simulado (RAG_SIMULADO=1): no depende de la red ni de la cuota.
@@ -23,7 +23,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from medir_guion import PALABRAS_POR_MINUTO, palabras
+from gate3.medir_guion import PALABRAS_POR_MINUTO, palabras
 
 RESPALDO = Path("docs/demo_respaldo.md")
 PUERTOS = {"con_modelo": 8091, "sin_modelo": 8092}
@@ -208,7 +208,7 @@ def documento(registros):
     lineas = [
         "# Respaldo de la demo", "",
         "Si la demo falla en vivo, muestra esta página: es lo que devolvió cada paso la última vez que se",
-        "ensayó (`python ensayo_demo.py --respaldo`). Los pasos 1 a 6 corren en modo simulado; el 7, en modo",
+        "ensayó (`python -m gate3.ensayo_demo --respaldo`). Los pasos 1 a 6 corren en modo simulado; el 7, en modo",
         "real sin clave.", "",
         f"Huella del respaldo: {huella(registros)}", "",
     ]
@@ -256,7 +256,7 @@ def main(argumentos):
     texto = documento(registros)
     if "--comprobar" in argumentos:
         if not RESPALDO.exists() or RESPALDO.read_text(encoding="utf-8") != texto:
-            print(f"{RESPALDO} esta desactualizado: ejecuta python ensayo_demo.py --respaldo")
+            print(f"{RESPALDO} esta desactualizado: ejecuta python -m gate3.ensayo_demo --respaldo")
             return 1
         print(f"{RESPALDO} esta al dia con la demo")
     elif "--respaldo" in argumentos:

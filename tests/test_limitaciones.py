@@ -1,7 +1,7 @@
 """Limitaciones conocidas (docs/limitaciones.md), fijadas como pruebas.
 
 Estas pruebas describen lo que el sistema NO hace. Si una falla, es porque la limitación se cerró:
-actualiza docs/limitaciones.md y riesgos.py en vez de "arreglar" la prueba.
+actualiza docs/limitaciones.md y gate3/riesgos.py en vez de "arreglar" la prueba.
 """
 from fastapi.testclient import TestClient
 

@@ -1,7 +1,7 @@
 """Mide el guion de la defensa técnica (docs/defensa.md) contra el proyecto.
 
 Uso:
-    python medir_guion.py
+    python -m gate3.medir_guion
 
 Se ejecuta desde la raíz del repositorio. Termina con código 0 solo si se cumplen todas las reglas:
     GUION-1 secciones y tiempo     las cinco partes, en orden, suman 8 minutos.
@@ -12,7 +12,7 @@ Se ejecuta desde la raíz del repositorio. Termina con código 0 solo si se cump
     GUION-5 cifras                 las cifras («81 pruebas», «12 riesgos», «29 publicaciones»...) son las reales.
     GUION-6 tecnologías            cada tecnología nombrada está en el código o la configuración.
     GUION-7 diapositivas           de 1 a 8 diapositivas, y al menos una por parte.
-    GUION-8 demo                   la sección Demo lista los mismos pasos que ensayo_demo.py.
+    GUION-8 demo                   la sección Demo lista los mismos pasos que gate3/ensayo_demo.py.
     GUION-9 pendientes y secretos  sin marcas de pendiente ni claves.
 
 Adaptado de la guía del Gate 3: PsyCite no tiene matriz de ataques, prueba de transferencia ni ejemplos de
@@ -26,7 +26,7 @@ import textwrap
 import unicodedata
 from pathlib import Path
 
-import riesgos
+from gate3 import riesgos
 
 GUION = Path("docs/defensa.md")
 DECISIONES = Path("docs/decisiones.md")
@@ -39,7 +39,7 @@ TECNOLOGIAS = (
     "FastAPI", "Docker", "Gemini", "Chroma", "LangChain", "LangGraph", "Redis", "PostgreSQL",
     "Kubernetes", "uvicorn", "pydantic", "pypdf", "OpenAI", "FAISS", "Streamlit",
 )
-IGNORAR = {".git", ".venv", "__pycache__", ".pytest_cache", "tests", "datos", "docs", "logs"}
+IGNORAR = {".git", ".venv", "__pycache__", ".pytest_cache", "tests", "datos", "docs", "logs", "gate3"}
 SUFIJOS = {".py", ".txt", ".yaml", ".yml", ".toml", ""}
 IDENTIFICADOR = re.compile(r"\b(R|D|LIM)-(\d{2})\b")
 CIFRA = re.compile(
@@ -217,7 +217,7 @@ def diapositivas(texto):
 
 
 def demo_coincide(texto):
-    import ensayo_demo  # aquí, para no crear un ciclo: ensayo_demo importa de este módulo
+    from gate3 import ensayo_demo  # aquí, para no crear un ciclo: ensayo_demo importa de este módulo
     listados = re.findall(r"^- (PASO-\d+) (.+)$", cuerpo_de(texto, "demo"), re.M)
     if not listados:
         return False, "la seccion Demo no lista pasos PASO-n"
@@ -227,7 +227,7 @@ def demo_coincide(texto):
     for (id_g, t_g), (id_d, t_d) in zip(listados, reales):
         if id_g != id_d or normal(t_g) != normal(t_d):
             return False, f"{id_g} dice '{t_g.strip()}' y la demo '{t_d}'"
-    return True, f"los {len(reales)} pasos coinciden con ensayo_demo.py"
+    return True, f"los {len(reales)} pasos coinciden con gate3/ensayo_demo.py"
 
 
 def sin_secretos(texto):

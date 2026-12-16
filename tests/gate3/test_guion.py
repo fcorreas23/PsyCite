@@ -1,7 +1,7 @@
 """Pruebas del medidor del guion: cada regla, a partir del guion real y de un fallo provocado."""
 import re
 
-import medir_guion as m
+from gate3 import medir_guion as m
 
 TEXTO = m.GUION.read_text(encoding="utf-8")
 DICE = int(re.search(r"(\d+)\s+pruebas", TEXTO).group(1))

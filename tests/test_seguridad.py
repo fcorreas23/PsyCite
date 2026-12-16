@@ -1,4 +1,4 @@
-"""Evidencia de los riesgos verificados de la matriz (riesgos.py). Cada prueba nombra su riesgo: R-xx."""
+"""Evidencia de los riesgos verificados de la matriz (gate3/riesgos.py). Cada prueba nombra su riesgo: R-xx."""
 import os
 import re
 import subprocess

@@ -2,9 +2,9 @@
 import re
 from pathlib import Path
 
-import riesgos
+from gate3 import riesgos
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 LIMITACIONES = set(re.findall(r"^\| (LIM-\d{2}) ", (RAIZ / "docs/limitaciones.md").read_text(encoding="utf-8"),
                               re.M))
 DECISIONES = set(re.findall(r"^## (D-\d{2}) ", (RAIZ / "docs/decisiones.md").read_text(encoding="utf-8"), re.M))
@@ -51,4 +51,4 @@ def test_niveles():
 
 def test_la_matriz_publicada_esta_al_dia():
     assert (RAIZ / riesgos.MATRIZ).read_text(encoding="utf-8") == riesgos.markdown(), \
-        "ejecuta python riesgos.py --escribir"
+        "ejecuta python -m gate3.riesgos --escribir"

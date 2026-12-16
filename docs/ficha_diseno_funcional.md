@@ -69,7 +69,7 @@ Margen de imprevistos: 8 h
 - H6 (10,5 h): Pruebas automáticas de los criterios sobre el conjunto de prueba de H1, documentación y ensayo de la defensa. Cubre: RNF-02, RNF-04. Se comprueba con: CA-09, CA-11.
 
 ## 6. Estado al cierre (Gate 3)
-Cada criterio, con su evidencia, está en docs/matriz_pruebas.md (`python matriz_pruebas.py`); los riesgos, en docs/matriz_riesgos.md (`python riesgos.py`), y lo que no se cumplió, en docs/limitaciones.md.
+Cada criterio, con su evidencia, está en docs/matriz_pruebas.md (`python -m gate3.matriz_pruebas`); los riesgos, en docs/matriz_riesgos.md (`python -m gate3.riesgos`), y lo que no se cumplió, en docs/limitaciones.md.
 - Imprescindibles: RF-01 cumplido. RF-04 cumplido, salvo CA-12, que no tiene ficha de referencia (LIM-08). RF-02 a medias: cada afirmación cita su publicación, pero no la página del PDF (LIM-03). RF-03 cambió de forma: el corpus crece aprobando papers uno a uno (D-06), no indexando una carpeta, y CA-04 y CA-05 no tienen prueba (LIM-08).
 - Deseables: RF-05 cumplido (D-06). RF-06 cumplido como el campo contexto de /consultas (D-05), que usa PsyTyper.
 - No funcionales: RNF-03 comprobado a mano desde un clon (CA-10). RNF-04 comprobado con el registro de interacciones (CA-11). RNF-01 y RNF-02 no se midieron: no existe el conjunto de 10 preguntas de prueba (LIM-08).

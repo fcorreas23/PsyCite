@@ -1,7 +1,7 @@
 # Respaldo de la demo
 
 Si la demo falla en vivo, muestra esta página: es lo que devolvió cada paso la última vez que se
-ensayó (`python ensayo_demo.py --respaldo`). Los pasos 1 a 6 corren en modo simulado; el 7, en modo
+ensayó (`python -m gate3.ensayo_demo --respaldo`). Los pasos 1 a 6 corren en modo simulado; el 7, en modo
 real sin clave.
 
 Huella del respaldo: 7efe3eaa12ea

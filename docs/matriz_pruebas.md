@@ -1,6 +1,6 @@
 # Matriz de pruebas
 
-Generada con `python matriz_pruebas.py --escribir`; no se edita a mano. Relaciona cada criterio de
+Generada con `python -m gate3.matriz_pruebas --escribir`; no se edita a mano. Relaciona cada criterio de
 `docs/ficha_diseno_funcional.md` con lo que lo comprueba. Los casos V- e I- son los de `tests/casos.py`,
 que corren en `tests/test_api.py` y contra el servicio en marcha con `python gestionar.py probar`.
 
@@ -56,16 +56,17 @@ Resumen: 6 automatizada, 2 parcial, 1 manual, 5 sin evidencia.
 
 | Archivo | Funciones de prueba |
 |---------|---------------------|
-| `tests/parciales/test_ensayo_demo.py` | 10 |
-| `tests/parciales/test_guion.py` | 15 |
+| `tests/gate3/test_ensayo_demo.py` | 10 |
+| `tests/gate3/test_guion.py` | 15 |
+| `tests/gate3/test_matriz_pruebas.py` | 4 |
+| `tests/gate3/test_riesgos.py` | 7 |
+| `tests/gate3/test_verificar.py` | 14 |
 | `tests/test_aceptacion.py` | 7 |
 | `tests/test_api.py` | 2 |
 | `tests/test_interacciones.py` | 6 |
 | `tests/test_limitaciones.py` | 4 |
-| `tests/test_matriz_pruebas.py` | 4 |
 | `tests/test_papers.py` | 13 |
 | `tests/test_rag.py` | 10 |
-| `tests/test_riesgos.py` | 7 |
 | `tests/test_seguridad.py` | 6 |
 
-Los riesgos de la matriz (`riesgos.py`) citan sus propias pruebas como evidencia; las limitaciones fijadas están en `tests/test_limitaciones.py`.
+Los riesgos de la matriz (`gate3/riesgos.py`) citan sus propias pruebas como evidencia; las limitaciones fijadas están en `tests/test_limitaciones.py`.

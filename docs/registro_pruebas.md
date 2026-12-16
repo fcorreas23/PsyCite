@@ -1,6 +1,6 @@
 # Registro de pruebas de la API
-Fecha: 2026-12-02
-Servicio probado: http://127.0.0.1:8012 (cliente: httpx2)
+Fecha: 2026-12-16
+Servicio probado: http://127.0.0.1:8081 (cliente: httpx2)
 Resultado: 22 de 22 casos cumplidos
 
 | Caso | Descripción | Petición | Esperado | Obtenido | Resultado |

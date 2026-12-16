@@ -1,9 +1,9 @@
 """Matriz de pruebas de PsyCite: cada criterio de la ficha de diseño con la evidencia que lo respalda.
 
 Uso (desde la raíz del repositorio):
-    python matriz_pruebas.py              # resumen por estado
-    python matriz_pruebas.py --escribir   # regenera docs/matriz_pruebas.md
-    python matriz_pruebas.py --comprobar  # falla si docs/matriz_pruebas.md está desactualizado
+    python -m gate3.matriz_pruebas              # resumen por estado
+    python -m gate3.matriz_pruebas --escribir   # regenera docs/matriz_pruebas.md
+    python -m gate3.matriz_pruebas --comprobar  # falla si docs/matriz_pruebas.md está desactualizado
 
 Estados:
     automatizada   una prueba de pytest (o un caso de tests/casos.py) lo comprueba en cada ejecución.
@@ -92,7 +92,7 @@ def _evidencia(e):
 def markdown():
     lineas = [
         "# Matriz de pruebas", "",
-        "Generada con `python matriz_pruebas.py --escribir`; no se edita a mano. Relaciona cada criterio de",
+        "Generada con `python -m gate3.matriz_pruebas --escribir`; no se edita a mano. Relaciona cada criterio de",
         "`docs/ficha_diseno_funcional.md` con lo que lo comprueba. Los casos V- e I- son los de `tests/casos.py`,",
         "que corren en `tests/test_api.py` y contra el servicio en marcha con `python gestionar.py probar`.", "",
         "## Criterios de la ficha", "",
@@ -114,7 +114,7 @@ def markdown():
     lineas += ["", "## Pruebas automáticas por archivo", "",
                "| Archivo | Funciones de prueba |", "|---------|---------------------|"]
     lineas += [f"| `{a}` | {n} |" for a, n in pruebas_por_archivo().items()]
-    lineas += ["", "Los riesgos de la matriz (`riesgos.py`) citan sus propias pruebas como "
+    lineas += ["", "Los riesgos de la matriz (`gate3/riesgos.py`) citan sus propias pruebas como "
                "evidencia; las limitaciones fijadas están en `tests/test_limitaciones.py`."]
     return "\n".join(lineas) + "\n"
 
@@ -126,7 +126,7 @@ def main(argumentos):
         return 0
     if "--comprobar" in argumentos:
         if not MATRIZ.exists() or MATRIZ.read_text(encoding="utf-8") != markdown():
-            print(f"{MATRIZ} esta desactualizado: ejecuta python matriz_pruebas.py --escribir")
+            print(f"{MATRIZ} esta desactualizado: ejecuta python -m gate3.matriz_pruebas --escribir")
             return 1
         print(f"{MATRIZ} esta al dia")
         return 0

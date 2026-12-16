@@ -65,6 +65,9 @@ construido, no lo que planeaba la ficha de diseño (`docs/ficha_diseno_funcional
 - **Diferencia con el diseño:** la ficha planeaba orquestar la aprobación con LangGraph. Se construyó con
   tres comandos y una carpeta de pendientes: la aprobación es un paso humano fuera de línea, sin estado que
   orquestar, y no hacía falta la dependencia.
+- **Alternativas:** un endpoint `POST /papers` en la API: volvería escribible un servicio sin
+  autenticación (LIM-07) y dejaría entrar texto al corpus sin que nadie lo lea antes. O la orquestación
+  con LangGraph que planeaba la ficha (ver arriba).
 - **Costo:** no hay interfaz de aprobación; quien aprueba necesita el repositorio.
 - **Dónde se comprueba:** `servicio/papers/incorporar.py`,
   `tests/test_papers.py::test_agregar_revisar_aprobar_y_consultar`.

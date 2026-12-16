@@ -1,5 +1,9 @@
-"""Genera docs/psyringae.postman_collection.json (Postman v2.1) desde esta tabla de casos."""
+"""Genera docs/psyringae.postman_collection.json (Postman v2.1) desde esta tabla de casos.
+
+Con --comprobar no escribe: dice si la colección guardada está al día.
+"""
 import json
+import sys
 from pathlib import Path
 
 BASE = "{{base}}"
@@ -244,5 +248,13 @@ coleccion = {
 }
 
 destino = Path(__file__).resolve().parent / "psyringae.postman_collection.json"
-destino.write_text(json.dumps(coleccion, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+texto = json.dumps(coleccion, ensure_ascii=False, indent=2) + "\n"
+if "--comprobar" in sys.argv[1:]:
+    # Sin escribir: dice si la colección guardada es la que sale de esta tabla.
+    al_dia = destino.exists() and destino.read_text(encoding="utf-8") == texto
+    print(("PASA " if al_dia else "FALLA") + f" POSTMAN-1 coleccion al dia -> "
+          + ("coincide con docs/gen_postman.py" if al_dia else "regenera con python docs/gen_postman.py"))
+    print(f"\n{int(al_dia)} de 1 comprobaciones cumplidas")
+    sys.exit(0 if al_dia else 1)
+destino.write_text(texto, encoding="utf-8")
 print(f"{destino}: {sum(len(v) for v in carpetas.values())} peticiones en {len(orden)} carpetas")

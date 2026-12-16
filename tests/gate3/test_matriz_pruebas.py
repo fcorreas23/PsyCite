@@ -2,10 +2,10 @@
 import re
 from pathlib import Path
 
-import matriz_pruebas as m
+from gate3 import matriz_pruebas as m
 from tests.casos import CASOS
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 FICHA = (RAIZ / "docs/ficha_diseno_funcional.md").read_text(encoding="utf-8")
 LIMITACIONES = set(re.findall(r"^\| (LIM-\d{2}) ", (RAIZ / "docs/limitaciones.md").read_text(encoding="utf-8"),
                               re.M))
@@ -43,4 +43,4 @@ def test_lo_automatizado_tiene_evidencia_y_lo_demas_lo_explica():
 
 def test_la_matriz_publicada_esta_al_dia():
     assert (RAIZ / m.MATRIZ).read_text(encoding="utf-8") == m.markdown(), \
-        "ejecuta python matriz_pruebas.py --escribir"
+        "ejecuta python -m gate3.matriz_pruebas --escribir"
