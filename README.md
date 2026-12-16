@@ -16,15 +16,6 @@ El diseño (problema, requerimientos, arquitectura, criterios de aceptación y p
 
 ![Diagrama de flujo de PsyCite: responder una consulta, incorporar un paper y entregar una ficha](docs/diagrama/psycite-diagrama.png)
 
-El diagrama sale de [docs/diagrama/diagrama.html](docs/diagrama/diagrama.html). Para regenerarlo después de
-editarlo:
-
-```bash
-chromium --headless --hide-scrollbars --force-device-scale-factor=2 --window-size=1800,2193 \
-  --virtual-time-budget=8000 --screenshot=docs/diagrama/psycite-diagrama.png docs/diagrama/diagrama.html
-```
-
-Si cambias el contenido, ajusta el alto (2193) para que no se corte ni sobre espacio abajo.
 
 ## Estructura
 
