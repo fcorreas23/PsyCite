@@ -82,7 +82,7 @@ CRITERIOS = [
 def pruebas_por_archivo():
     """{archivo: número de funciones de prueba}; las parametrizadas cuentan una vez."""
     return {str(r): len(re.findall(r"^def test_", r.read_text(encoding="utf-8"), re.M))
-            for r in sorted(Path("tests").glob("test_*.py"))}
+            for r in sorted(Path("tests").rglob("test_*.py"))}
 
 
 def _evidencia(e):
