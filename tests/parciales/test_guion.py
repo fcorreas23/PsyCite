@@ -72,3 +72,19 @@ def test_un_secreto_se_detecta_sin_mostrarlo():
     valor = "AIza" + "x" * 35
     ok, evidencia = m.pendientes_y_secretos(TEXTO + f"\nGEMINI_API_KEY={valor}\n")
     assert not ok and "clave de Google" in evidencia and valor not in evidencia
+
+
+def test_un_paso_de_la_demo_que_no_coincide_falla():
+    ok, evidencia = m.demo_coincide(TEXTO.replace("- PASO-4 Un error uniforme", "- PASO-4 Un error bonito"))
+    assert not ok and "PASO-4" in evidencia
+
+
+def test_un_paso_de_menos_falla():
+    ok, evidencia = m.demo_coincide(TEXTO.replace("- PASO-7 Una falla honesta sin modelo\n", ""))
+    assert not ok and "lista 6 pasos y la demo tiene 7" in evidencia
+
+
+def test_una_demo_sin_pasos_no_pasa_en_vacio():
+    demo = m.cuerpo_de(TEXTO, "demo")
+    ok, evidencia = m.demo_coincide(TEXTO.replace(demo, "\nSe muestra el servicio.\n\n"))
+    assert not ok and "no lista pasos" in evidencia

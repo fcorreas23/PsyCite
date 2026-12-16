@@ -56,7 +56,8 @@ Resumen: 6 automatizada, 2 parcial, 1 manual, 5 sin evidencia.
 
 | Archivo | Funciones de prueba |
 |---------|---------------------|
-| `tests/parciales/test_guion.py` | 12 |
+| `tests/parciales/test_ensayo_demo.py` | 10 |
+| `tests/parciales/test_guion.py` | 15 |
 | `tests/test_aceptacion.py` | 7 |
 | `tests/test_api.py` | 2 |
 | `tests/test_interacciones.py` | 6 |

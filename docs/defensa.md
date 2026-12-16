@@ -26,7 +26,7 @@ El contexto de la muestra que manda PsyTyper enfoca la respuesta, pero no entra 
 Sin clave o sin cuota, el servicio responde 503 en vez de contestar con otro modelo (D-02). Los papers
 nuevos no entran por la API: los propone Gemini y una persona los aprueba (D-06). Los registros guardan
 huellas, nunca el texto (D-08). El índice va dentro de la imagen, así que un clon solo necesita su
-clave (D-10). En total hay 93 pruebas automáticas.
+clave (D-10). En total hay 106 pruebas automáticas.
 
 ## 3. Riesgos y límites (2 min)
 

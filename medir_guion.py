@@ -12,7 +12,8 @@ Se ejecuta desde la raíz del repositorio. Termina con código 0 solo si se cump
     GUION-5 cifras                 las cifras («81 pruebas», «12 riesgos», «29 publicaciones»...) son las reales.
     GUION-6 tecnologías            cada tecnología nombrada está en el código o la configuración.
     GUION-7 diapositivas           de 1 a 8 diapositivas, y al menos una por parte.
-    GUION-8 pendientes y secretos  sin marcas de pendiente ni claves.
+    GUION-8 demo                   la sección Demo lista los mismos pasos que ensayo_demo.py.
+    GUION-9 pendientes y secretos  sin marcas de pendiente ni claves.
 
 Adaptado de la guía del Gate 3: PsyCite no tiene matriz de ataques, prueba de transferencia ni ejemplos de
 la API generados, así que los identificadores A- y T- y la cifra de «ejemplos» no se miden; en su lugar se
@@ -215,6 +216,20 @@ def diapositivas(texto):
     return True, f"{len(filas)} diapositivas cubren las 5 secciones"
 
 
+def demo_coincide(texto):
+    import ensayo_demo  # aquí, para no crear un ciclo: ensayo_demo importa de este módulo
+    listados = re.findall(r"^- (PASO-\d+) (.+)$", cuerpo_de(texto, "demo"), re.M)
+    if not listados:
+        return False, "la seccion Demo no lista pasos PASO-n"
+    reales = [(p["id"], p["titulo"]) for p in ensayo_demo.PASOS]
+    if len(listados) != len(reales):
+        return False, f"el guion lista {len(listados)} pasos y la demo tiene {len(reales)}"
+    for (id_g, t_g), (id_d, t_d) in zip(listados, reales):
+        if id_g != id_d or normal(t_g) != normal(t_d):
+            return False, f"{id_g} dice '{t_g.strip()}' y la demo '{t_d}'"
+    return True, f"los {len(reales)} pasos coinciden con ensayo_demo.py"
+
+
 def sin_secretos(texto):
     """Dice en qué línea hay un secreto, nunca cuál es."""
     hallados = [f"linea {n}: {nombre}" for n, linea in enumerate(texto.splitlines(), 1)
@@ -240,7 +255,8 @@ def comprobaciones(texto):
         ("GUION-5", "cifras", cifras(texto)),
         ("GUION-6", "tecnologias", tecnologias(texto)),
         ("GUION-7", "diapositivas", diapositivas(texto)),
-        ("GUION-8", "pendientes y secretos", pendientes_y_secretos(texto)),
+        ("GUION-8", "demo", demo_coincide(texto)),
+        ("GUION-9", "pendientes y secretos", pendientes_y_secretos(texto)),
     ]
 
 
