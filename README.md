@@ -1,4 +1,4 @@
-# PsyCite — literatura del complejo *Pseudomonas syringae*
+# PsyCite — Literatura cientifica del complejo *Pseudomonas syringae*
 
 API que responde preguntas sobre una colección de publicaciones científicas del complejo
 *Pseudomonas syringae*, citando la publicación y el fragmento de cada afirmación, y que entrega la ficha
@@ -11,6 +11,12 @@ Nada se afirma sin su cita y sin su alcance: de ahí el nombre. Está pensado pa
 
 El diseño (problema, requerimientos, arquitectura, criterios de aceptación y plan por hitos) está en
 [docs/ficha_diseno_funcional.md](docs/ficha_diseno_funcional.md).
+
+## Presentación - Defensa del proyecto.
+
+[![Video demostrativo](docs/diagrama/preview.jpg)](https://drive.google.com/file/d/1x_yuN8R2Pp10cdR0xzoXrspHebW9VgjR/view?usp=drive_link)
+
+
 
 ## Cómo funciona
 
